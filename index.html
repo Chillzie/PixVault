@@ -24,6 +24,21 @@ select option{background:#fff;color:#000}
 body{padding-top:4rem}
 #menubtn{position:fixed;top:.75rem;left:.75rem;z-index:4}
 #menu{position:fixed;top:4rem;left:.75rem;z-index:4;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:.5rem}
+body{padding-bottom:6rem}
+#grid{display:block}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+.cover{display:block;width:100%;padding:0;margin:.5rem 0;overflow:hidden}
+#grid .cover img,#grid .cover video{aspect-ratio:2;margin:0}
+.cover span{display:block;padding:.5rem}
+#find{width:100%;box-sizing:border-box}
+#tabs{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:var(--bg);border-top:1px solid var(--line);z-index:3;padding-bottom:env(safe-area-inset-bottom)}
+#tabs button,[data-mode]{background:transparent;color:inherit;border:0}
+#tabs button{display:flex;flex-direction:column;align-items:center;font-size:.75rem;opacity:.6}
+#tabs button[aria-pressed=true]{opacity:1;font-weight:700}
+[data-mode][aria-pressed=true]{background:var(--go);color:#fff}
+#tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2}
+#menu{max-height:80vh;overflow:auto;flex-wrap:nowrap;align-items:stretch;right:.75rem;max-width:20rem}
+#menu .bar{flex-direction:column}
 </style>
 </head>
 <body>
@@ -42,8 +57,16 @@ body{padding-top:4rem}
 <h2>My photos and videos</h2>
 <div class="bar"><label>Add photos or videos <input type="file" id="add" accept="image/*,video/*" multiple></label>
 <label>Take photo (phone) <input type="file" id="snap" accept="image/*" capture="environment"></label>
-<button id="cam">Laptop camera</button><button id="favs">Show favourites</button></div>
+<button id="cam">Laptop camera</button></div>
+<div class="bar" id="modes"><button data-mode="years">Years</button><button data-mode="months">Months</button><button data-mode="days">Days</button><button data-mode="all">All Photos</button></div>
+<input id="find" type="search" placeholder="Search by name or date" aria-label="Search photos" hidden>
 <div id="grid"></div>
+<nav id="tabs">
+<button data-tab="library"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M6 4h12"/></svg>Library</button>
+<button data-tab="foryou"><svg viewBox="0 0 24 24"><path d="M12 20S3 15 3 8.5C3 4 9 3 12 7c3-4 9-3 9 1.500C21 15 12 20 12 20z"/></svg>For You</button>
+<button data-tab="albums"><svg viewBox="0 0 24 24"><path d="M3 6h6l2 3h10v11H3z"/></svg>Albums</button>
+<button data-tab="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="M15 15l6 6"/></svg>Search</button>
+</nav>
 <div class="full" id="camera" hidden><video id="video" autoplay playsinline></video><div class="bar"><button id="shot">Capture</button><button id="camback">Back</button></div></div>
 <div class="full" id="viewer" hidden>
 <button id="back">← Back</button>
@@ -190,14 +213,51 @@ async function addPhoto(blob,name){
   try{await g("add",{blob,name,date:Date.now(),fav:false});await gallery()}
   catch(e){alert("Couldn’t save "+name+". Storage may be full.")}
 }
-async function gallery(){
-  const all=(await g("getAll")).reverse().filter(x=>!onlyFavs||x.fav);
-  thumbs.forEach(URL.revokeObjectURL);thumbs=[];$("grid").textContent="";
-  for(const x of all){
-    const video=x.blob.type.startsWith("video/"),img=video?document.createElement("video"):new Image();if(video){img.muted=true;img.preload="metadata"}img.src=URL.createObjectURL(x.blob);thumbs.push(img.src);
-    img.alt=x.name;img.tabIndex=0;img.onclick=()=>openPhoto(x);img.onkeydown=e=>{if(e.key==="Enter")openPhoto(x)};$("grid").append(img);
-  }
+let tab="library",mode="all",album="",within="",query="";
+const when=x=>new Date(x.blob.lastModified||x.date);
+const label=(x,m)=>when(x).toLocaleDateString(undefined,m==="years"?{year:"numeric"}:m==="months"?{year:"numeric",month:"long"}:{year:"numeric",month:"long",day:"numeric"});
+const ALBUMS={"All items":()=>true,Favourites:x=>x.fav,Videos:x=>x.blob.type.startsWith("video/"),"Camera":x=>x.name.startsWith("camera-"),Edited:x=>/-edited\.png$/.test(x.name)};
+function media(x){
+  const video=x.blob.type.startsWith("video/"),el=video?document.createElement("video"):new Image();
+  if(video){el.muted=true;el.preload="metadata"}
+  el.src=URL.createObjectURL(x.blob);thumbs.push(el.src);el.tabIndex=0;el.title=x.name;
+  return el;
 }
+function add(tag,text,parent=$("grid")){const el=document.createElement(tag);el.textContent=text;parent.append(el);return el}
+function tiles(items){
+  const box=add("div","");box.className="tiles";
+  for(const x of items){const el=media(x);el.onclick=()=>openPhoto(x);el.onkeydown=e=>{if(e.key==="Enter")openPhoto(x)};box.append(el)}
+  if(!items.length)add("p","Nothing here yet.");
+}
+function cover(x,text,go){
+  const b=add("button","");b.className="cover";
+  if(x)b.append(media(x));add("span",text,b);b.onclick=go;
+}
+let drawing=0;
+async function gallery(){
+  const turn=++drawing,all=(await g("getAll")).sort((a,b)=>when(b)-when(a));
+  if(turn!==drawing)return;
+  thumbs.forEach(URL.revokeObjectURL);thumbs=[];$("grid").textContent="";
+  $("modes").hidden=tab!=="library";$("find").hidden=tab!=="search";
+  if(tab==="library"){
+    const list=all.filter(x=>!within||label(x,mode==="months"?"years":"months")===within);
+    if(mode==="all")return tiles(list);
+    const groups=new Map();
+    for(const x of list){const k=label(x,mode);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(x)}
+    if(!groups.size)add("p","Nothing here yet.");
+    for(const [k,items] of groups){
+      if(mode==="days"){add("h3",k);tiles(items)}
+      else cover(items[0],k,()=>{within=k;setMode(mode==="years"?"months":"days")});
+    }
+  }else if(tab==="foryou"){
+    add("h3","Favourites");tiles(all.filter(x=>x.fav));
+    add("h3","Added this week");tiles(all.filter(x=>Date.now()-x.date<6048e5));
+  }else if(tab==="albums"){
+    if(album){add("button","← Albums").onclick=()=>{album="";gallery()};add("h3",album);return tiles(all.filter(ALBUMS[album]))}
+    for(const n in ALBUMS){const items=all.filter(ALBUMS[n]);cover(items[0],n+" ("+items.length+")",()=>{album=n;gallery()})}
+  }else tiles(all.filter(x=>(x.name+" "+label(x,"days")).toLowerCase().includes(query)));
+}
+function setMode(m){mode=m;document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===m));gallery()}
 function openPhoto(x){
   item=x;URL.revokeObjectURL(bigUrl);bigUrl=URL.createObjectURL(x.blob);const video=x.blob.type.startsWith("video/");
   $("big").hidden=video;$("bigv").hidden=!video;$("edit").hidden=video;
@@ -213,7 +273,6 @@ $("add").onchange=$("snap").onchange=async e=>{
   for(const f of e.target.files)if(!snapped||confirm("Move this photo into the app?"))await addPhoto(f,f.name);
   e.target.value="";
 };
-$("favs").onclick=()=>{onlyFavs=!onlyFavs;$("favs").textContent=onlyFavs?"Show all":"Show favourites";gallery()};
 let stream=null;
 function stopCam(){stream?.getTracks().forEach(t=>t.stop());stream=null;$("camera").hidden=true}
 $("cam").onclick=async()=>{
@@ -345,6 +404,15 @@ document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{
   for(const id of["s-photos","s-hidden","s-share"])$(id).hidden=id!==b.dataset.go;
   menu(false);
 });
+
+const tools=$("add").closest(".bar");
+$("menu").append(tools,$("theme").closest("p"));
+tools.addEventListener("change",()=>menu(false));$("cam").addEventListener("click",()=>menu(false));
+function setTab(t){tab=t;album="";within="";document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tab===t));gallery()}
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{within="";setMode(b.dataset.mode)});
+$("find").oninput=()=>{query=$("find").value.trim().toLowerCase();gallery()};
+setTab("library");setMode("all");
 </script>
 </body>
 </html>
