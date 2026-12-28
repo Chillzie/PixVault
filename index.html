@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Full-quality photo transfer</title>
+<style>
+:root{--bg:#f4f7f6;--ink:#12302a;--line:#b9ccc6;--go:#0f6b57;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#0f201c;--ink:#e3f1ed;--line:#35554c}}
+body{margin:0 auto;max-width:32rem;padding:1.25rem;background:var(--bg);color:var(--ink);font:1rem/1.5 system-ui,sans-serif}
+#mine{font:700 2.5rem ui-monospace,monospace;letter-spacing:.2em}
+input,button{font:inherit;padding:.7rem;border:1px solid var(--line);border-radius:6px;background:transparent;color:inherit;max-width:100%}
+button{background:var(--go);color:#fff}
+img{max-width:100%;display:block;margin:.5rem 0}
+a{color:inherit;font-weight:700}
+select option{background:#fff;color:#000}
+#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+#grid img,#grid video{width:100%;aspect-ratio:1;object-fit:cover;margin:0;cursor:pointer}
+.full{position:fixed;inset:0;background:var(--bg);overflow:auto;padding:1rem;z-index:5}
+[hidden]{display:none!important}
+.full img,.full canvas,.full video{display:block;max-width:100%;max-height:55vh;margin:.5rem auto}
+.bar{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center;margin:.5rem 0}
+#sliders label{display:flex;justify-content:space-between;gap:1rem}
+body{padding-top:4rem}
+#menubtn{position:fixed;top:.75rem;left:.75rem;z-index:4}
+#menu{position:fixed;top:4rem;left:.75rem;z-index:4;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:.5rem}
+</style>
+</head>
+<body>
+<h1>Photo transfer</h1>
+<p><label>Theme <select id="theme"><option value="">Automatic</option><option>Black</option><option>White</option><option>Blue</option><option>Yellow</option><option>Red</option><option>Green</option><option>Orange</option><option>Violet</option></select></label></p>
+<div class="bar"><button id="menubtn" aria-expanded="false">☰ Menu</button></div>
+<div class="bar" id="menu" hidden><button data-go="s-photos">My photos and videos</button><button data-go="s-hidden">Hidden photos</button><button data-go="s-share">Send and receive</button></div>
+<section id="s-share" hidden>
+<p>Your code</p>
+<div id="mine">……</div>
+<p><input id="code" placeholder="Other phone’s code" maxlength="6" autocapitalize="characters"> <button id="join">Connect</button></p>
+<p><label>Send photos<br><input type="file" id="pick" multiple></label></p>
+<p id="status" role="status">Starting…</p>
+</section>
+<section id="s-photos">
+<h2>My photos and videos</h2>
+<div class="bar"><label>Add photos or videos <input type="file" id="add" accept="image/*,video/*" multiple></label>
+<label>Take photo (phone) <input type="file" id="snap" accept="image/*" capture="environment"></label>
+<button id="cam">Laptop camera</button><button id="favs">Show favourites</button></div>
+<div id="grid"></div>
+<div class="full" id="camera" hidden><video id="video" autoplay playsinline></video><div class="bar"><button id="shot">Capture</button><button id="camback">Back</button></div></div>
+<div class="full" id="viewer" hidden>
+<button id="back">← Back</button>
+<img id="big" alt="Selected photo"><video id="bigv" controls playsinline hidden></video><canvas id="view" hidden></canvas>
+<p id="info" hidden></p><p id="msg" role="status"></p>
+<div class="bar" id="actions"><button id="edit">Edit</button><button id="share">Share</button><button id="send">Send to phone</button><button id="fav">Favourite</button><button id="about">Info</button><button id="hideit">Hide</button><button id="del">Delete</button></div>
+<div id="editor" hidden>
+<div class="bar"><button id="tadj">Adjust</button><button id="tfil">Filters</button><button id="turn">Rotate</button><button id="flip">Flip</button><button id="undo">Reset</button><button id="export">Save copy</button><button id="cancel">Cancel</button></div>
+<div id="adjust" hidden><div class="bar"><button id="auto">Auto</button></div><div id="sliders"></div></div>
+<div class="bar" id="filters" hidden></div></div></div>
+</section>
+<section id="s-hidden" hidden>
+<h2>Hidden photos</h2>
+<p><input type="password" id="pass" placeholder="Password, 8+ characters"> <button id="open">Unlock</button> <button id="lock">Lock</button></p>
+<p><button id="move">Move into hidden (removes original)</button></p>
+<p><label>Hide a copy only<br><input type="file" id="hide" multiple></label></p>
+<p id="note" role="status">Unlock to see or add photos. The first password you use becomes your password.</p>
+<div id="vault"></div>
+<p><button id="reset">Forgot password: reset hidden photos</button></p>
+</section>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),say=t=>$("status").textContent=t;
+const LETTERS="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",PREFIX="fqphoto-";
+const code=Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>LETTERS[n%32]).join("");
+const peer=new Peer(PREFIX+code);
+let link=null;
+const hash=async buf=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",buf)),b=>b.toString(16).padStart(2,"0")).join("");
+function use(c){
+  link=c;
+  c.on("open",()=>say("Connected. Choose photos to send."));
+  c.on("close",()=>{link=null;say("Disconnected.")});
+  c.on("data",async m=>{
+    if(m.ack){say(m.ack+" arrived "+(m.ok?"unchanged.":"damaged. Send it again."));return}
+    const ok=await hash(m.data)===m.hash;
+    c.send({ack:m.name,ok});
+    if(!ok){say(m.name+" was damaged.");return}
+    await addPhoto(new Blob([m.data],{type:m.type}),m.name);say("Received "+m.name+". It is in My photos.");return;
+  });
+}
+peer.on("open",()=>{$("mine").textContent=code;say("Share your code, or enter the other phone’s code.")});
+peer.on("connection",c=>{if(link){c.on("open",()=>c.close());return}
+  if(confirm("Allow another phone to connect?"))use(c);else c.on("open",()=>c.close())});
+peer.on("error",e=>say("Couldn’t connect: "+e.type+". Check the code and your internet."));
+$("join").onclick=()=>{
+  const other=$("code").value.trim().toUpperCase();
+  if(other.length!==6){say("Enter the 6-character code.");return}
+  say("Connecting…");use(peer.connect(PREFIX+other,{reliable:true}));
+};
+$("pick").onchange=async e=>{
+  if(!link||!link.open){say("Connect to the other phone first.");e.target.value="";return}
+  for(const f of e.target.files){
+    say("Sending "+f.name+"…");
+    const data=await f.arrayBuffer();
+    link.send({name:f.name,type:f.type,hash:await hash(data),data});
+  }
+  e.target.value="";
+};
+
+const note=t=>$("note").textContent=t,enc=new TextEncoder();
+let key=null,urls=[];
+const db=new Promise((ok,no)=>{const r=indexedDB.open("vault",1);r.onupgradeneeded=()=>{r.result.createObjectStore("photos",{autoIncrement:true});r.result.createObjectStore("meta")};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+async function run(store,method,...args){
+  const d=await db;
+  return new Promise((ok,no)=>{const t=d.transaction(store,"readwrite"),r=t.objectStore(store)[method](...args);t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error)});
+}
+async function seal(buf){const iv=crypto.getRandomValues(new Uint8Array(12));return{iv,data:await crypto.subtle.encrypt({name:"AES-GCM",iv},key,buf)}}
+const unseal=x=>crypto.subtle.decrypt({name:"AES-GCM",iv:x.iv},key,x.data);
+function lock(){key=null;urls.forEach(URL.revokeObjectURL);urls=[];$("vault").textContent="";note("Locked.")}
+async function show(){
+  $("vault").textContent="";
+  for(const id of await run("photos","getAllKeys")){
+    const x=await run("photos","get",id),info=JSON.parse(new TextDecoder().decode(await unseal(x.info)));
+    const url=URL.createObjectURL(new Blob([await unseal(x.file)],{type:info.type}));urls.push(url);
+    const box=document.createElement("div"),img=info.type.startsWith("video/")?Object.assign(document.createElement("video"),{controls:true,style:"max-width:100%"}):new Image(),a=document.createElement("a"),del=document.createElement("button");
+    img.src=url;img.alt=info.name;a.href=url;a.download=info.name;a.textContent="Save "+info.name+" ";
+    del.textContent="Delete";del.onclick=async()=>{if(confirm("Delete this hidden photo for good?")){await run("photos","delete",id);box.remove()}};
+    box.append(img,a,del);$("vault").append(box);
+  }
+}
+$("open").onclick=async()=>{
+  const pw=$("pass").value;$("pass").value="";
+  if(pw.length<8){note("Use at least 8 characters.");return}
+  lock();
+  try{
+    let meta=await run("meta","get","check");
+    const salt=meta?meta.salt:crypto.getRandomValues(new Uint8Array(16));
+    const base=await crypto.subtle.importKey("raw",enc.encode(pw),"PBKDF2",false,["deriveKey"]);
+    key=await crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:600000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+    if(meta)await unseal(meta.check);else await run("meta","put",{salt,check:await seal(enc.encode("ok"))},"check");
+    await show();note("Unlocked.");
+  }catch(e){key=null;note("Couldn’t unlock. Check your password.")}
+};
+$("lock").onclick=lock;
+$("reset").onclick=async()=>{
+  if(prompt("This permanently deletes ALL hidden photos. Type DELETE to continue.")!=="DELETE")return;
+  lock();
+  try{await run("photos","clear");await run("meta","clear");note("Reset. Type a new password and tap Unlock.")}
+  catch(e){note("Couldn’t reset. Close other tabs of this app and try again.")}
+};
+$("move").onclick=async()=>{
+  if(!key){note("Unlock first.");return}
+  if(!window.showOpenFilePicker||!window.FileSystemFileHandle.prototype.remove){note("This browser can’t remove originals. Use Chrome on a computer.");return}
+  let moved=0;
+  try{
+    const picks=await showOpenFilePicker({multiple:true,types:[{description:"Photos",accept:{"image/*":[".jpg",".jpeg",".png",".heic",".webp",".gif"]}}]});
+    if(!confirm("Hide "+picks.length+" photo(s) and permanently delete the original(s)? Forgetting your password or clearing browser data will lose them."))return;
+    for(const h of picks)if(await h.requestPermission({mode:"readwrite"})!=="granted")throw 0;
+    await navigator.storage.persist();
+    for(const h of picks){
+      const f=await h.getFile(),buf=await f.arrayBuffer();
+      const id=await run("photos","add",{info:await seal(enc.encode(JSON.stringify({name:f.name,type:f.type}))),file:await seal(buf)});
+      const back=await unseal((await run("photos","get",id)).file);
+      if(await hash(back)!==await hash(buf))throw 0;
+      await h.remove();moved++;
+    }
+    lock();note("Moved "+moved+" photo(s). Unlock to see them.");
+  }catch(err){if(err.name!=="AbortError")note("Stopped after moving "+moved+" photo(s). Check that the others are still in their folder.")}
+};
+$("hide").onchange=async e=>{
+  if(!key){note("Unlock first.");e.target.value="";return}
+  try{
+    for(const f of e.target.files)await run("photos","add",{info:await seal(enc.encode(JSON.stringify({name:f.name,type:f.type}))),file:await seal(await f.arrayBuffer())});
+    e.target.value="";lock();note("Hidden. Unlock to check them before deleting the originals.");
+  }catch(err){note("Couldn’t save. The phone may be out of space. Keep your originals.")}
+};
+
+const THEMES={Black:["#000000","#ffffff","#555555","#333333",1],White:["#ffffff","#111111","#bbbbbb","#222222"],Blue:["#0d2a5c","#ffffff","#6f8fc7","#2f66c4",1],Yellow:["#ffe866","#1c1a00","#8a7b00","#4d4500"],Red:["#7a1212","#ffffff","#d98a8a","#b92b2b",1],Green:["#0f4d2a","#ffffff","#7fbd98","#1d7a45",1],Orange:["#ffb056","#241200","#8a4f10","#6b3500"],Violet:["#3f1d6b","#ffffff","#a98bd0","#7442b8",1]};
+function theme(name){
+  const t=THEMES[name],root=document.documentElement.style;
+  ["--bg","--ink","--line","--go"].forEach((v,i)=>t?root.setProperty(v,t[i]):root.removeProperty(v));
+  root.colorScheme=t?(t[4]?"dark":"light"):"";
+}
+$("theme").onchange=()=>{theme($("theme").value);try{localStorage.setItem("theme",$("theme").value)}catch(e){}};
+try{const t=localStorage.getItem("theme")||"";$("theme").value=t;theme(t)}catch(e){}
+
+const gdb=new Promise((ok,no)=>{const r=indexedDB.open("gallery",1);r.onupgradeneeded=()=>r.result.createObjectStore("p",{keyPath:"id",autoIncrement:true});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+async function g(method,arg){
+  const d=await gdb;
+  return new Promise((ok,no)=>{const t=d.transaction("p","readwrite"),r=t.objectStore("p")[method](arg);t.oncomplete=()=>ok(r.result);t.onabort=t.onerror=()=>no(t.error)});
+}
+let item=null,onlyFavs=false,thumbs=[],bigUrl="";
+async function addPhoto(blob,name){
+  try{await g("add",{blob,name,date:Date.now(),fav:false});await gallery()}
+  catch(e){alert("Couldn’t save "+name+". Storage may be full.")}
+}
+async function gallery(){
+  const all=(await g("getAll")).reverse().filter(x=>!onlyFavs||x.fav);
+  thumbs.forEach(URL.revokeObjectURL);thumbs=[];$("grid").textContent="";
+  for(const x of all){
+    const video=x.blob.type.startsWith("video/"),img=video?document.createElement("video"):new Image();if(video){img.muted=true;img.preload="metadata"}img.src=URL.createObjectURL(x.blob);thumbs.push(img.src);
+    img.alt=x.name;img.tabIndex=0;img.onclick=()=>openPhoto(x);img.onkeydown=e=>{if(e.key==="Enter")openPhoto(x)};$("grid").append(img);
+  }
+}
+function openPhoto(x){
+  item=x;URL.revokeObjectURL(bigUrl);bigUrl=URL.createObjectURL(x.blob);const video=x.blob.type.startsWith("video/");
+  $("big").hidden=video;$("bigv").hidden=!video;$("edit").hidden=video;
+  if(video){$("bigv").src=bigUrl;$("big").removeAttribute("src")}else{$("big").src=bigUrl;$("bigv").removeAttribute("src")}
+  $("viewer").hidden=false;$("info").hidden=true;$("msg").textContent="";closeEditor();
+  $("fav").textContent=x.fav?"★ Favourite":"☆ Favourite";
+}
+function closeEditor(){$("editor").hidden=$("view").hidden=true;$("actions").hidden=false;$("big").hidden=!!item?.blob.type.startsWith("video/")}
+const tell=t=>$("msg").textContent=t;
+gallery();navigator.storage?.persist?.();
+$("add").onchange=$("snap").onchange=async e=>{
+  const snapped=e.target.id==="snap";
+  for(const f of e.target.files)if(!snapped||confirm("Move this photo into the app?"))await addPhoto(f,f.name);
+  e.target.value="";
+};
+$("favs").onclick=()=>{onlyFavs=!onlyFavs;$("favs").textContent=onlyFavs?"Show all":"Show favourites";gallery()};
+let stream=null;
+function stopCam(){stream?.getTracks().forEach(t=>t.stop());stream=null;$("camera").hidden=true}
+$("cam").onclick=async()=>{
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:4096},height:{ideal:2160}}});$("video").srcObject=stream;$("camera").hidden=false}
+  catch(e){alert("Allow the camera to use this.")}
+};
+$("camback").onclick=stopCam;
+$("shot").onclick=()=>{
+  const c=document.createElement("canvas"),v=$("video");c.width=v.videoWidth;c.height=v.videoHeight;
+  if(!c.width)return;
+  c.getContext("2d").drawImage(v,0,0);
+  c.toBlob(async b=>{if(confirm("Move this photo into the app?"))await addPhoto(b,"camera-"+Date.now()+".png")},"image/png");
+};
+$("back").onclick=()=>{$("bigv").pause();$("viewer").hidden=true;gallery()};
+$("fav").onclick=async()=>{item.fav=!item.fav;await g("put",item);$("fav").textContent=item.fav?"★ Favourite":"☆ Favourite"};
+$("about").onclick=()=>{
+  $("info").textContent=[item.name,item.blob.type,(item.blob.size/1048576).toFixed(2)+" MB",item.blob.type.startsWith("video/")?$("bigv").videoWidth+" × "+$("bigv").videoHeight:$("big").naturalWidth+" × "+$("big").naturalHeight,"Added "+new Date(item.date).toLocaleString()].join(" · ");
+  $("info").hidden=!$("info").hidden;
+};
+$("share").onclick=async()=>{
+  const files=[new File([item.blob],item.name,{type:item.blob.type})];
+  if(navigator.canShare?.({files})){try{await navigator.share({files})}catch(e){}}
+  else{download(item.blob,item.name);tell("Sharing isn’t available here, so the original was downloaded.")}
+};
+function download(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click()}
+$("send").onclick=async()=>{
+  if(!link||!link.open){tell("Go back and connect to the other phone first.");return}
+  const data=await item.blob.arrayBuffer();
+  link.send({name:item.name,type:item.blob.type,hash:await hash(data),data});tell("Sending…");
+};
+$("del").onclick=async()=>{if(confirm("Delete this photo from the app?")){await g("delete",item.id);$("back").onclick()}};
+$("hideit").onclick=async()=>{
+  if(!key){tell("Go back, unlock Hidden photos, then try again.");return}
+  try{
+    await run("photos","add",{info:await seal(enc.encode(JSON.stringify({name:item.name,type:item.blob.type}))),file:await seal(await item.blob.arrayBuffer())});
+    await g("delete",item.id);await show();$("back").onclick();note("Photo hidden.");
+  }catch(e){tell("Couldn’t hide it. The photo is still here.")}
+};
+
+const NAMES=["Exposure","Brilliance","Highlights","Shadows","Contrast","Brightness","Black point","Saturation","Vibrance","Warmth","Tint","Sharpness","Definition","Noise reduction","Vignette"];
+const FILTERS={Original:{},Vivid:{Contrast:15,Saturation:30},"Vivid warm":{Contrast:15,Saturation:30,Warmth:35},"Vivid cool":{Contrast:15,Saturation:30,Warmth:-35},Dramatic:{Contrast:35,Shadows:-20,Saturation:-10},"Dramatic warm":{Contrast:35,Shadows:-20,Warmth:35},"Dramatic cool":{Contrast:35,Shadows:-20,Warmth:-35},Mono:{Saturation:-100},Silvertone:{Saturation:-100,Brightness:15,Contrast:15},Noir:{Saturation:-100,Contrast:45,"Black point":30},Sepia:{Saturation:-100,Warmth:60},Vintage:{Saturation:-30,Warmth:30,Contrast:-15}};
+let set={},preset={},turns=0,flipped=false,bitmap=null,timer;
+for(const n of NAMES){
+  const l=document.createElement("label"),r=document.createElement("input");
+  r.type="range";r.min=n==="Noise reduction"?0:-100;r.max=100;r.value=0;r.dataset.n=n;
+  r.oninput=()=>{set[n]=+r.value;later()};l.append(n,r);$("sliders").append(l);
+}
+for(const n in FILTERS){const b=document.createElement("button");b.textContent=n;b.onclick=()=>{preset=FILTERS[n];later()};$("filters").append(b)}
+const later=()=>{clearTimeout(timer);timer=setTimeout(()=>render($("view"),1100),120)};
+function blur(d,w,h,r){
+  const pass=(src,len,lines,step,jump)=>{
+    const out=new Uint8ClampedArray(src);
+    for(let y=0;y<lines;y++)for(let c=0;c<3;c++){
+      const at=x=>src[y*jump+Math.min(len-1,Math.max(0,x))*step+c];
+      let sum=0;for(let x=-r;x<=r;x++)sum+=at(x);
+      for(let x=0;x<len;x++){out[y*jump+x*step+c]=sum/(2*r+1);sum+=at(x+r+1)-at(x-r)}
+    }
+    return out;
+  };
+  return pass(pass(d,w,h,4,w*4),h,w,w*4,4);
+}
+function render(canvas,max){
+  const k=Math.min(1,max/Math.max(bitmap.width,bitmap.height)),w=Math.round(bitmap.width*k),h=Math.round(bitmap.height*k);
+  canvas.width=turns%2?h:w;canvas.height=turns%2?w:h;
+  const c=canvas.getContext("2d",{willReadFrequently:true});
+  c.translate(canvas.width/2,canvas.height/2);if(flipped)c.scale(-1,1);c.rotate(turns*Math.PI/2);c.drawImage(bitmap,-w/2,-h/2,w,h);
+  const v={};for(const n of NAMES)v[n]=((set[n]||0)+(preset[n]||0))/100;
+  if(!Object.values(v).some(Boolean))return;
+  const W=canvas.width,H=canvas.height,img=c.getImageData(0,0,W,H),d=img.data;
+  const near=v.Sharpness||v["Noise reduction"]?blur(d,W,H,1):null,far=v.Definition?blur(d,W,H,Math.max(2,Math.round(W/100))):null;
+  const gain=2**v.Exposure,black=v["Black point"]*.2;
+  for(let i=0,px=0;i<d.length;i+=4,px++){
+    const rgb=[0,0,0];
+    for(let j=0;j<3;j++){
+      let x=d[i+j];
+      if(near)x+=(near[i+j]-x)*v["Noise reduction"]+(x-near[i+j])*v.Sharpness*1.5;
+      if(far)x+=(d[i+j]-far[i+j])*v.Definition;
+      rgb[j]=x/255*gain;
+    }
+    let l=.299*rgb[0]+.587*rgb[1]+.114*rgb[2];
+    const t=Math.min(1,Math.max(0,l));
+    const lift=v.Brilliance*(.5-t)*.4+v.Highlights*t*t*.4+v.Shadows*(1-t)*(1-t)*.4+v.Brightness*.3;
+    for(let j=0;j<3;j++)rgb[j]=((rgb[j]+lift-.5)*(1+v.Contrast*.8)+.5-black)/(1-black);
+    l=.299*rgb[0]+.587*rgb[1]+.114*rgb[2];
+    const spread=Math.max(...rgb)-Math.min(...rgb),sat=Math.max(0,1+v.Saturation+v.Vibrance*(1-Math.min(1,spread)));
+    for(let j=0;j<3;j++)rgb[j]=l+(rgb[j]-l)*sat;
+    rgb[0]+=v.Warmth*.15;rgb[2]-=v.Warmth*.15;rgb[1]-=v.Tint*.15;
+    const dx=(px%W)/W-.5,dy=Math.floor(px/W)/H-.5,shade=1-v.Vignette*(dx*dx+dy*dy)*1.6;
+    for(let j=0;j<3;j++)d[i+j]=rgb[j]*shade*255;
+  }
+  c.putImageData(img,0,0);
+}
+function resetEdit(){set={};preset={};turns=0;flipped=false;document.querySelectorAll("#sliders input").forEach(r=>r.value=0);render($("view"),1100)}
+$("edit").onclick=async()=>{
+  try{bitmap=await createImageBitmap(item.blob)}catch(e){tell("This photo type can’t be edited here.");return}
+  $("actions").hidden=$("big").hidden=true;$("editor").hidden=$("view").hidden=false;$("adjust").hidden=$("filters").hidden=true;resetEdit();
+};
+$("tadj").onclick=()=>{$("adjust").hidden=false;$("filters").hidden=true};
+$("tfil").onclick=()=>{$("filters").hidden=false;$("adjust").hidden=true};
+$("turn").onclick=()=>{turns=(turns+1)%4;later()};
+$("flip").onclick=()=>{flipped=!flipped;later()};
+$("undo").onclick=resetEdit;$("cancel").onclick=closeEditor;
+$("auto").onclick=()=>{
+  const c=document.createElement("canvas");c.width=c.height=64;
+  const x=c.getContext("2d");x.drawImage(bitmap,0,0,64,64);
+  const d=x.getImageData(0,0,64,64).data,l=[];
+  for(let i=0;i<d.length;i+=4)l.push((.299*d[i]+.587*d[i+1]+.114*d[i+2])/255);
+  l.sort((a,b)=>a-b);
+  const mean=l.reduce((a,b)=>a+b)/l.length,range=l[4055]-l[40];
+  set.Exposure=Math.round(Math.max(-35,Math.min(35,Math.log2(.48/Math.max(mean,.05))*40)));
+  set.Contrast=Math.round(Math.max(0,(.85-range)*50));set.Vibrance=15;
+  document.querySelectorAll("#sliders input").forEach(r=>r.value=set[r.dataset.n]||0);later();
+};
+$("export").onclick=()=>{
+  tell("Saving…");
+  setTimeout(()=>{
+    const c=document.createElement("canvas");
+    try{render(c,Infinity)}catch(e){tell("This photo is too large to edit on this device.");return}
+    c.toBlob(async b=>{
+      if(!b){tell("Couldn’t save this photo.");return}
+      await addPhoto(b,item.name.replace(/\.[^.]+$/,"")+"-edited.png");closeEditor();tell("Saved as a new copy in My photos.");
+    },"image/png");
+  },50);
+};
+
+const menu=open=>{$("menu").hidden=!open;$("menubtn").setAttribute("aria-expanded",open)};
+$("menubtn").onclick=()=>menu($("menu").hidden);
+document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{
+  for(const id of["s-photos","s-hidden","s-share"])$(id).hidden=id!==b.dataset.go;
+  menu(false);
+});
+</script>
+</body>
+</html>
