@@ -47,6 +47,19 @@ body{padding-bottom:6rem}
 #menubtn{position:static}
 body{padding-top:5rem}
 button{border-radius:12px}
+.ic{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;display:block}
+#actions button,#editor .bar:first-child button{background:transparent;color:var(--go);border:0;padding:.6rem}
+#fav.on path{fill:currentColor}
+.topline{display:flex;justify-content:space-between}
+.topline button{background:transparent;border:0;color:var(--go);font-weight:600}
+#viewer{touch-action:pan-y}
+#dials{display:flex;gap:.6rem;overflow-x:auto;padding:1.8rem 40% .5rem}
+.dial{position:relative;flex:none;width:52px;height:52px;border-radius:50%;padding:0;display:grid;place-items:center;background:transparent;color:inherit;border:1px solid var(--line)}
+.dial[aria-pressed=true]{border:2px solid var(--go);color:var(--go)}
+.dial span{position:absolute;bottom:105%;white-space:nowrap;font-size:.75rem;opacity:0;transition:opacity .4s}
+.dial.named span{opacity:1}
+#amount{width:100%}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--bg);border-top:2px solid var(--go);border-radius:18px 18px 0 0;padding:1rem;text-align:center}
 </style>
 </head>
 <body>
@@ -68,6 +81,10 @@ button{border-radius:12px}
 <div class="bar" id="modes"><button data-mode="years">Years</button><button data-mode="months">Months</button><button data-mode="days">Days</button><button data-mode="all">All Photos</button></div>
 <input id="find" type="search" placeholder="Search by name or date" aria-label="Search photos" hidden>
 <div id="grid"></div>
+<div class="sheet" id="beam" hidden><h3>PixBeam</h3><p>Your code: <b id="pmine"></b></p>
+<p><input id="pother" placeholder="Other device’s code" maxlength="6" autocapitalize="characters"> <button id="pjoin">Connect</button></p>
+<p id="pstatus" role="status">To receive, share your code and keep this app open.</p>
+<div class="bar"><button id="beamsend" disabled>Send this item</button><button id="pclose">Close</button></div></div>
 <nav id="tabs">
 <button data-tab="library"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M6 4h12"/></svg>Library</button>
 <button data-tab="foryou"><svg viewBox="0 0 24 24"><path d="M12 20S3 15 3 8.5C3 4 9 3 12 7c3-4 9-3 9 1.500C21 15 12 20 12 20z"/></svg>For You</button>
@@ -76,13 +93,13 @@ button{border-radius:12px}
 </nav>
 <div class="full" id="camera" hidden><video id="video" autoplay playsinline></video><div class="bar"><button id="shot">📷 Photo</button><button id="rec">🎥 Record video</button><button id="camback">Back</button></div></div>
 <div class="full" id="viewer" hidden>
-<button id="back" title="Back" aria-label="Back">←</button>
+<div class="topline"><span><button id="back">‹ Back</button><button id="cancel" hidden>Cancel</button></span><span><button id="edit">Edit</button><button id="export" hidden>Done</button></span></div>
 <img id="big" alt="Selected photo"><video id="bigv" controls playsinline hidden></video><canvas id="view" hidden></canvas>
 <p id="info" hidden></p><p id="msg" role="status"></p>
-<div class="bar" id="actions"><button id="edit" title="Edit" aria-label="Edit">✏️</button><button id="share" title="Share" aria-label="Share">📤</button><button id="send" title="PixBeam" aria-label="PixBeam">⚡</button><button id="fav" title="Favourite" aria-label="Favourite">☆</button><button id="about" title="Info" aria-label="Info">ℹ️</button><button id="hideit" title="Hide" aria-label="Hide">🔒</button><button id="del" title="Delete" aria-label="Delete">🗑️</button></div>
+<div class="bar" id="actions"><button id="share" title="Share" aria-label="Share"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg></button><button id="send" title="PixBeam" aria-label="PixBeam"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 13h6l-1 8 8-11h-6z"/></svg></button><button id="fav" title="Favourite" aria-label="Favourite"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20S3.5 14.5 3.5 9A4.3 4.3 0 0112 7a4.3 4.3 0 018.5 2c0 5.500-8.500 11-8.500 11z"/></svg></button><button id="about" title="Info" aria-label="Info"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18M12 11v6M12 7.500v.5"/></svg></button><button id="hideit" title="Hide" aria-label="Hide"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6zM8.500 11V8a3.500 3.500 0 017 0v3"/></svg></button><button id="del" title="Delete" aria-label="Delete"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></div>
 <div id="editor" hidden>
-<div class="bar"><button id="tadj" title="Adjust" aria-label="Adjust">🎚️</button><button id="tfil" title="Filters" aria-label="Filters">🎨</button><button id="turn" title="Rotate" aria-label="Rotate">🔄</button><button id="flip" title="Flip" aria-label="Flip">↔️</button><button id="undo" title="Reset" aria-label="Reset">↩️</button><button id="export" title="Save copy" aria-label="Save copy">💾</button><button id="cancel" title="Cancel" aria-label="Cancel">✖️</button></div>
-<div id="adjust" hidden><div class="bar"><button id="auto">Auto</button></div><div id="sliders"></div></div>
+<div class="bar"><button id="tadj" title="Adjust" aria-label="Adjust"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M16 5v4M4 17h4M12 17h8M10 15v4"/></svg></button><button id="tfil" title="Filters" aria-label="Filters"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3a6 6 0 100 12A6 6 0 009 3M15 9a6 6 0 100 12 6 6 0 000-12"/></svg></button><button id="turn" title="Rotate" aria-label="Rotate"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 11-2-5M17 2v5h-5"/></svg></button><button id="flip" title="Flip" aria-label="Flip"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M9 7L3 17h6zM15 7l6 10h-6z"/></svg></button><button id="undo" title="Reset" aria-label="Reset"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a6 6 0 010 12H9"/></svg></button></div>
+<div id="adjust" hidden><div class="bar"><button id="auto">Auto</button></div><div id="dials"></div><input type="range" id="amount" min="-100" max="100" value="0" aria-label="Amount"></div>
 <div class="bar" id="filters" hidden></div></div></div>
 </section>
 <section id="s-hidden" hidden>
@@ -96,7 +113,7 @@ button{border-radius:12px}
 </section>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const $=id=>document.getElementById(id),say=t=>$("status").textContent=t;
+const $=id=>document.getElementById(id),say=t=>{$("status").textContent=$("pstatus").textContent=t;$("beamsend").disabled=!(link&&link.open)};
 const LETTERS="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",PREFIX="fqphoto-";
 const code=Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>LETTERS[n%32]).join("");
 const peer=new Peer(PREFIX+code);
@@ -215,7 +232,7 @@ async function g(method,arg){
   const d=await gdb;
   return new Promise((ok,no)=>{const t=d.transaction("p","readwrite"),r=t.objectStore("p")[method](arg);t.oncomplete=()=>ok(r.result);t.onabort=t.onerror=()=>no(t.error)});
 }
-let item=null,onlyFavs=false,thumbs=[],bigUrl="";
+let roll=[],item=null,onlyFavs=false,thumbs=[],bigUrl="";
 async function addPhoto(blob,name){
   try{await g("add",{blob,name,date:Date.now(),fav:false});await gallery()}
   catch(e){alert("Couldn’t save "+name+". Storage may be full.")}
@@ -233,7 +250,7 @@ function media(x){
 function add(tag,text,parent=$("grid")){const el=document.createElement(tag);el.textContent=text;parent.append(el);return el}
 function tiles(items){
   const box=add("div","");box.className="tiles";
-  for(const x of items){const el=media(x);el.onclick=()=>openPhoto(x);el.onkeydown=e=>{if(e.key==="Enter")openPhoto(x)};box.append(el)}
+  for(const x of items){const el=media(x);el.onclick=()=>openPhoto(x,items);el.onkeydown=e=>{if(e.key==="Enter")openPhoto(x,items)};box.append(el)}
   if(!items.length)add("p","Nothing here yet.");
 }
 function cover(x,text,go){
@@ -265,14 +282,15 @@ async function gallery(){
   }else tiles(all.filter(x=>(x.name+" "+label(x,"days")).toLowerCase().includes(query)));
 }
 function setMode(m){mode=m;document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===m));gallery()}
-function openPhoto(x){
+function openPhoto(x,list){
+  if(list)roll=list;
   item=x;URL.revokeObjectURL(bigUrl);bigUrl=URL.createObjectURL(x.blob);const video=x.blob.type.startsWith("video/");
   $("big").hidden=video;$("bigv").hidden=!video;$("edit").hidden=video;
   if(video){$("bigv").src=bigUrl;$("big").removeAttribute("src")}else{$("big").src=bigUrl;$("bigv").removeAttribute("src")}
   $("viewer").hidden=false;$("info").hidden=true;$("msg").textContent="";closeEditor();
-  $("fav").textContent=x.fav?"★":"☆";
+  $("fav").classList.toggle("on",!!x.fav);
 }
-function closeEditor(){$("editor").hidden=$("view").hidden=true;$("actions").hidden=false;$("big").hidden=!!item?.blob.type.startsWith("video/")}
+function closeEditor(){$("cancel").hidden=$("export").hidden=true;$("back").hidden=false;$("edit").hidden=!!item?.blob.type.startsWith("video/");$("editor").hidden=$("view").hidden=true;$("actions").hidden=false;$("big").hidden=!!item?.blob.type.startsWith("video/")}
 const tell=t=>$("msg").textContent=t;
 gallery();navigator.storage?.persist?.();
 $("add").onchange=async e=>{
@@ -308,7 +326,7 @@ $("shot").onclick=()=>{
   c.toBlob(async b=>{if(confirm("Save to PixVault?"))await addPhoto(b,"camera-"+Date.now()+".png")},"image/png");
 };
 $("back").onclick=()=>{$("bigv").pause();$("viewer").hidden=true;gallery()};
-$("fav").onclick=async()=>{item.fav=!item.fav;await g("put",item);$("fav").textContent=item.fav?"★":"☆"};
+$("fav").onclick=async()=>{item.fav=!item.fav;await g("put",item);$("fav").classList.toggle("on",item.fav)};
 $("about").onclick=()=>{
   $("info").textContent=[item.name,item.blob.type,(item.blob.size/1048576).toFixed(2)+" MB",item.blob.type.startsWith("video/")?$("bigv").videoWidth+" × "+$("bigv").videoHeight:$("big").naturalWidth+" × "+$("big").naturalHeight,"Added "+new Date(item.date).toLocaleString()].join(" · ");
   $("info").hidden=!$("info").hidden;
@@ -319,10 +337,14 @@ $("share").onclick=async()=>{
   else{download(item.blob,item.name);tell("Sharing isn’t available here, so the original was downloaded.")}
 };
 function download(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click()}
-$("send").onclick=async()=>{
-  if(!link||!link.open){tell("Go back and connect to the other phone first.");return}
+$("send").onclick=()=>{$("beam").hidden=false;$("pmine").textContent=$("mine").textContent;$("beamsend").disabled=!(link&&link.open)};
+$("pclose").onclick=()=>$("beam").hidden=true;
+$("pjoin").onclick=()=>{$("code").value=$("pother").value;$("join").onclick()};
+$("beamsend").onclick=async()=>{
+  if(!link||!link.open)return;
+  say("Sending…");
   const data=await item.blob.arrayBuffer();
-  link.send({name:item.name,type:item.blob.type,hash:await hash(data),data});tell("Sending…");
+  link.send({name:item.name,type:item.blob.type,hash:await hash(data),data});
 };
 $("del").onclick=async()=>{if(confirm("Delete this photo from the app?")){await g("delete",item.id);$("back").onclick()}};
 $("hideit").onclick=async()=>{
@@ -336,11 +358,23 @@ $("hideit").onclick=async()=>{
 const NAMES=["Exposure","Brilliance","Highlights","Shadows","Contrast","Brightness","Black point","Saturation","Vibrance","Warmth","Tint","Sharpness","Definition","Noise reduction","Vignette"];
 const FILTERS={Original:{},Vivid:{Contrast:15,Saturation:30},"Vivid warm":{Contrast:15,Saturation:30,Warmth:35},"Vivid cool":{Contrast:15,Saturation:30,Warmth:-35},Dramatic:{Contrast:35,Shadows:-20,Saturation:-10},"Dramatic warm":{Contrast:35,Shadows:-20,Warmth:35},"Dramatic cool":{Contrast:35,Shadows:-20,Warmth:-35},Mono:{Saturation:-100},Silvertone:{Saturation:-100,Brightness:15,Contrast:15},Noir:{Saturation:-100,Contrast:45,"Black point":30},Sepia:{Saturation:-100,Warmth:60},Vintage:{Saturation:-30,Warmth:30,Contrast:-15}};
 let set={},preset={},turns=0,flipped=false,bitmap=null,timer;
-for(const n of NAMES){
-  const l=document.createElement("label"),r=document.createElement("input");
-  r.type="range";r.min=n==="Noise reduction"?0:-100;r.max=100;r.value=0;r.dataset.n=n;
-  r.oninput=()=>{set[n]=+r.value;later()};l.append(n,r);$("sliders").append(l);
+const GLYPHS={"Exposure": "M12 3a9 9 0 100 18 9 9 0 000-18M9 9h4M11 7v4M11 16h4", "Brilliance": "M12 3a9 9 0 100 18 9 9 0 000-18M12 7a5 5 0 100 10 5 5 0 000-10", "Highlights": "M12 3a9 9 0 100 18 9 9 0 000-18M12 3v18M15 6v12M18 8v8", "Shadows": "M12 3a9 9 0 100 18 9 9 0 000-18M12 3v18M6 8v8M9 6v12", "Contrast": "M12 3a9 9 0 100 18 9 9 0 000-18M12 3v18M13 7h5M13 11h7M13 15h6", "Brightness": "M12 8a4 4 0 100 8 4 4 0 000-8M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2", "Black point": "M12 3a9 9 0 100 18 9 9 0 000-18M12 9a3 3 0 100 6 3 3 0 000-6M12 11v2", "Saturation": "M12 3a9 9 0 100 18 9 9 0 000-18M12 3v18M3 12h18", "Vibrance": "M3 7l9 14 9-14zM8 7l4 14 4-14", "Warmth": "M10 14V5a2 2 0 014 0v9a4 4 0 11-4 0M12 9v8", "Tint": "M12 3s-7 8-7 12a7 7 0 0014 0c0-4-7-12-7-12z", "Sharpness": "M12 4l9 16H3zM12 4v16", "Definition": "M4 4h16v16H4zM8 8h8v8H8z", "Noise reduction": "M5 6h.1M12 5h.1M19 7h.1M7 12h.1M16 12h.1M5 18h.1M12 17h.1M19 18h.1", "Vignette": "M3 5h18v14H3zM12 8c3 0 5 2 5 4s-2 4-5 4-5-2-5-4 2-4 5-4"};
+let chosen="Exposure",hide;
+function sync(){
+  $("amount").min=chosen==="Noise reduction"?0:-100;$("amount").value=set[chosen]||0;
+  document.querySelectorAll(".dial").forEach(b=>b.setAttribute("aria-pressed",b.dataset.n===chosen));
 }
+function pick(b){
+  chosen=b.dataset.n;sync();b.scrollIntoView({inline:"center",block:"nearest"});
+  document.querySelectorAll(".dial").forEach(x=>x.classList.remove("named"));
+  b.classList.add("named");clearTimeout(hide);hide=setTimeout(()=>b.classList.remove("named"),1800);
+}
+for(const n of NAMES){
+  const b=document.createElement("button");b.className="dial";b.dataset.n=n;b.setAttribute("aria-label",n);
+  b.innerHTML='<span>'+n+'</span><svg class="ic" viewBox="0 0 24 24"><path d="'+GLYPHS[n]+'"/></svg>';
+  b.onclick=()=>pick(b);$("dials").append(b);
+}
+$("amount").oninput=()=>{set[chosen]=+$("amount").value;later()};
 for(const n in FILTERS){const b=document.createElement("button");b.textContent=n;b.onclick=()=>{preset=FILTERS[n];later()};$("filters").append(b)}
 const later=()=>{clearTimeout(timer);timer=setTimeout(()=>render($("view"),1100),120)};
 function blur(d,w,h,r){
@@ -386,10 +420,10 @@ function render(canvas,max){
   }
   c.putImageData(img,0,0);
 }
-function resetEdit(){set={};preset={};turns=0;flipped=false;document.querySelectorAll("#sliders input").forEach(r=>r.value=0);render($("view"),1100)}
+function resetEdit(){set={};preset={};turns=0;flipped=false;sync();render($("view"),1100)}
 $("edit").onclick=async()=>{
   try{bitmap=await createImageBitmap(item.blob)}catch(e){tell("This photo type can’t be edited here.");return}
-  $("actions").hidden=$("big").hidden=true;$("editor").hidden=$("view").hidden=false;$("adjust").hidden=$("filters").hidden=true;resetEdit();
+  $("actions").hidden=$("big").hidden=$("edit").hidden=$("back").hidden=true;$("cancel").hidden=$("export").hidden=false;$("editor").hidden=$("view").hidden=false;$("adjust").hidden=$("filters").hidden=true;resetEdit();
 };
 $("tadj").onclick=()=>{$("adjust").hidden=false;$("filters").hidden=true};
 $("tfil").onclick=()=>{$("filters").hidden=false;$("adjust").hidden=true};
@@ -405,7 +439,7 @@ $("auto").onclick=()=>{
   const mean=l.reduce((a,b)=>a+b)/l.length,range=l[4055]-l[40];
   set.Exposure=Math.round(Math.max(-35,Math.min(35,Math.log2(.48/Math.max(mean,.05))*40)));
   set.Contrast=Math.round(Math.max(0,(.85-range)*50));set.Vibrance=15;
-  document.querySelectorAll("#sliders input").forEach(r=>r.value=set[r.dataset.n]||0);later();
+  sync();later();
 };
 $("export").onclick=()=>{
   tell("Saving…");
@@ -434,6 +468,23 @@ document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>setTab(b.datase
 document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{within="";setMode(b.dataset.mode)});
 $("find").oninput=()=>{query=$("find").value.trim().toLowerCase();gallery()};
 setTab("library");setMode("all");
+
+function slide(d){
+  if(!$("editor").hidden||$("viewer").hidden)return;
+  const next=roll[roll.indexOf(item)+d];
+  if(next)openPhoto(next);
+}
+let from=null;
+for(const id of["big","bigv"]){
+  $(id).draggable=false;$(id).style.touchAction="pan-y";
+  $(id).onpointerdown=e=>from=[e.clientX,e.clientY];
+  $(id).onpointerup=e=>{
+    if(!from)return;
+    const dx=e.clientX-from[0],dy=e.clientY-from[1];from=null;
+    if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy))slide(dx<0?1:-1);
+  };
+}
+addEventListener("keydown",e=>{if(e.key==="ArrowRight")slide(1);if(e.key==="ArrowLeft")slide(-1)});
 </script>
 </body>
 </html>
