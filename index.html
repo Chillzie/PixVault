@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Full-quality photo transfer</title>
+<title>PixVault</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%235b3fd6%22/%3E%3Cpath%20d%3D%22M14%2024h9l4-6h10l4%206h9v26H14z%22%20fill%3D%22%23fff%22/%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2236%22%20r%3D%2210%22%20fill%3D%22%235b3fd6%22/%3E%3Cpath%20d%3D%22M32%2029a5%205%200%200%201%202%209.5V43h-4v-4.5A5%205%200%200%201%2032%2029z%22%20fill%3D%22%23ffc857%22/%3E%3C/svg%3E">
 <style>
 :root{--bg:#f4f7f6;--ink:#12302a;--line:#b9ccc6;--go:#0f6b57;color-scheme:light dark}
 @media (prefers-color-scheme:dark){:root{--bg:#0f201c;--ink:#e3f1ed;--line:#35554c}}
@@ -39,13 +40,20 @@ body{padding-bottom:6rem}
 #tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2}
 #menu{max-height:80vh;overflow:auto;flex-wrap:nowrap;align-items:stretch;right:.75rem;max-width:20rem}
 #menu .bar{flex-direction:column}
+:root{--bg:#f7f5ff;--ink:#1f1645;--line:#cfc6f2;--go:#5b3fd6}
+@media (prefers-color-scheme:dark){:root{--bg:#141029;--ink:#eeeaff;--line:#3d3470;--go:#7b61ee}}
+#top{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:.6rem;padding:.6rem .75rem;background:var(--bg);border-bottom:1px solid var(--line);z-index:3}
+#top h1{margin:0;font-size:1.4rem}
+#menubtn{position:static}
+body{padding-top:5rem}
+button{border-radius:12px}
 </style>
 </head>
 <body>
-<h1>Photo transfer</h1>
+
 <p><label>Theme <select id="theme"><option value="">Automatic</option><option>Black</option><option>White</option><option>Blue</option><option>Yellow</option><option>Red</option><option>Green</option><option>Orange</option><option>Violet</option></select></label></p>
-<div class="bar"><button id="menubtn" aria-expanded="false">☰ Menu</button></div>
-<div class="bar" id="menu" hidden><button data-go="s-photos">My photos and videos</button><button data-go="s-hidden">Hidden photos</button><button data-go="s-share">Send and receive</button></div>
+<header id="top"><button id="menubtn" aria-expanded="false" aria-label="Menu" title="Menu">☰</button><svg width="40" height="40" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#5b3fd6"/><path d="M14 24h9l4-6h10l4 6h9v26H14z" fill="#fff"/><circle cx="32" cy="36" r="10" fill="#5b3fd6"/><path d="M32 29a5 5 0 0 1 2 9.5V43h-4v-4.5A5 5 0 0 1 32 29z" fill="#ffc857"/></svg><h1>PixVault</h1></header>
+<div class="bar" id="menu" hidden><button data-go="s-photos">My photos and videos</button><button data-go="s-hidden">Hidden photos</button><button data-go="s-share">⚡ PixBeam</button></div>
 <section id="s-share" hidden>
 <p>Your code</p>
 <div id="mine">……</div>
@@ -56,8 +64,7 @@ body{padding-bottom:6rem}
 <section id="s-photos">
 <h2>My photos and videos</h2>
 <div class="bar"><label>Add photos or videos <input type="file" id="add" accept="image/*,video/*" multiple></label>
-<label>Take photo (phone) <input type="file" id="snap" accept="image/*" capture="environment"></label>
-<button id="cam">Laptop camera</button></div>
+<button id="cam">📷 Camera</button></div>
 <div class="bar" id="modes"><button data-mode="years">Years</button><button data-mode="months">Months</button><button data-mode="days">Days</button><button data-mode="all">All Photos</button></div>
 <input id="find" type="search" placeholder="Search by name or date" aria-label="Search photos" hidden>
 <div id="grid"></div>
@@ -67,14 +74,14 @@ body{padding-bottom:6rem}
 <button data-tab="albums"><svg viewBox="0 0 24 24"><path d="M3 6h6l2 3h10v11H3z"/></svg>Albums</button>
 <button data-tab="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="M15 15l6 6"/></svg>Search</button>
 </nav>
-<div class="full" id="camera" hidden><video id="video" autoplay playsinline></video><div class="bar"><button id="shot">Capture</button><button id="camback">Back</button></div></div>
+<div class="full" id="camera" hidden><video id="video" autoplay playsinline></video><div class="bar"><button id="shot">📷 Photo</button><button id="rec">🎥 Record video</button><button id="camback">Back</button></div></div>
 <div class="full" id="viewer" hidden>
-<button id="back">← Back</button>
+<button id="back" title="Back" aria-label="Back">←</button>
 <img id="big" alt="Selected photo"><video id="bigv" controls playsinline hidden></video><canvas id="view" hidden></canvas>
 <p id="info" hidden></p><p id="msg" role="status"></p>
-<div class="bar" id="actions"><button id="edit">Edit</button><button id="share">Share</button><button id="send">Send to phone</button><button id="fav">Favourite</button><button id="about">Info</button><button id="hideit">Hide</button><button id="del">Delete</button></div>
+<div class="bar" id="actions"><button id="edit" title="Edit" aria-label="Edit">✏️</button><button id="share" title="Share" aria-label="Share">📤</button><button id="send" title="PixBeam" aria-label="PixBeam">⚡</button><button id="fav" title="Favourite" aria-label="Favourite">☆</button><button id="about" title="Info" aria-label="Info">ℹ️</button><button id="hideit" title="Hide" aria-label="Hide">🔒</button><button id="del" title="Delete" aria-label="Delete">🗑️</button></div>
 <div id="editor" hidden>
-<div class="bar"><button id="tadj">Adjust</button><button id="tfil">Filters</button><button id="turn">Rotate</button><button id="flip">Flip</button><button id="undo">Reset</button><button id="export">Save copy</button><button id="cancel">Cancel</button></div>
+<div class="bar"><button id="tadj" title="Adjust" aria-label="Adjust">🎚️</button><button id="tfil" title="Filters" aria-label="Filters">🎨</button><button id="turn" title="Rotate" aria-label="Rotate">🔄</button><button id="flip" title="Flip" aria-label="Flip">↔️</button><button id="undo" title="Reset" aria-label="Reset">↩️</button><button id="export" title="Save copy" aria-label="Save copy">💾</button><button id="cancel" title="Cancel" aria-label="Cancel">✖️</button></div>
 <div id="adjust" hidden><div class="bar"><button id="auto">Auto</button></div><div id="sliders"></div></div>
 <div class="bar" id="filters" hidden></div></div></div>
 </section>
@@ -104,7 +111,7 @@ function use(c){
     const ok=await hash(m.data)===m.hash;
     c.send({ack:m.name,ok});
     if(!ok){say(m.name+" was damaged.");return}
-    await addPhoto(new Blob([m.data],{type:m.type}),m.name);say("Received "+m.name+". It is in My photos.");return;
+    await addPhoto(new Blob([m.data],{type:m.type}),m.name);say("Received "+m.name+". It is in PixVault.");return;
   });
 }
 peer.on("open",()=>{$("mine").textContent=code;say("Share your code, or enter the other phone’s code.")});
@@ -263,31 +270,45 @@ function openPhoto(x){
   $("big").hidden=video;$("bigv").hidden=!video;$("edit").hidden=video;
   if(video){$("bigv").src=bigUrl;$("big").removeAttribute("src")}else{$("big").src=bigUrl;$("bigv").removeAttribute("src")}
   $("viewer").hidden=false;$("info").hidden=true;$("msg").textContent="";closeEditor();
-  $("fav").textContent=x.fav?"★ Favourite":"☆ Favourite";
+  $("fav").textContent=x.fav?"★":"☆";
 }
 function closeEditor(){$("editor").hidden=$("view").hidden=true;$("actions").hidden=false;$("big").hidden=!!item?.blob.type.startsWith("video/")}
 const tell=t=>$("msg").textContent=t;
 gallery();navigator.storage?.persist?.();
-$("add").onchange=$("snap").onchange=async e=>{
-  const snapped=e.target.id==="snap";
-  for(const f of e.target.files)if(!snapped||confirm("Move this photo into the app?"))await addPhoto(f,f.name);
+$("add").onchange=async e=>{
+  for(const f of e.target.files)await addPhoto(f,f.name);
   e.target.value="";
 };
-let stream=null;
-function stopCam(){stream?.getTracks().forEach(t=>t.stop());stream=null;$("camera").hidden=true}
+let stream=null,recorder=null;
+function stopCam(){if(recorder?.state==="recording")recorder.stop();stream?.getTracks().forEach(t=>t.stop());stream=null;$("camera").hidden=true}
 $("cam").onclick=async()=>{
-  try{stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:4096},height:{ideal:2160}}});$("video").srcObject=stream;$("camera").hidden=false}
-  catch(e){alert("Allow the camera to use this.")}
+  const video={width:{ideal:4096},height:{ideal:2160}};
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video,audio:true}).catch(()=>navigator.mediaDevices.getUserMedia({video}));
+    $("video").srcObject=stream;$("video").muted=true;$("camera").hidden=false;
+  }catch(e){alert("Allow the camera to use this.")}
+};
+$("rec").onclick=()=>{
+  if(recorder?.state==="recording"){recorder.stop();return}
+  const parts=[];
+  recorder=new MediaRecorder(stream);
+  recorder.ondataavailable=e=>parts.push(e.data);
+  recorder.onstop=async()=>{
+    $("rec").textContent="🎥 Record video";
+    const type=recorder.mimeType||"video/webm";
+    if(confirm("Save to PixVault?"))await addPhoto(new Blob(parts,{type}),"camera-"+Date.now()+(type.includes("mp4")?".mp4":".webm"));
+  };
+  recorder.start(1000);$("rec").textContent="⏹ Stop recording";
 };
 $("camback").onclick=stopCam;
 $("shot").onclick=()=>{
   const c=document.createElement("canvas"),v=$("video");c.width=v.videoWidth;c.height=v.videoHeight;
   if(!c.width)return;
   c.getContext("2d").drawImage(v,0,0);
-  c.toBlob(async b=>{if(confirm("Move this photo into the app?"))await addPhoto(b,"camera-"+Date.now()+".png")},"image/png");
+  c.toBlob(async b=>{if(confirm("Save to PixVault?"))await addPhoto(b,"camera-"+Date.now()+".png")},"image/png");
 };
 $("back").onclick=()=>{$("bigv").pause();$("viewer").hidden=true;gallery()};
-$("fav").onclick=async()=>{item.fav=!item.fav;await g("put",item);$("fav").textContent=item.fav?"★ Favourite":"☆ Favourite"};
+$("fav").onclick=async()=>{item.fav=!item.fav;await g("put",item);$("fav").textContent=item.fav?"★":"☆"};
 $("about").onclick=()=>{
   $("info").textContent=[item.name,item.blob.type,(item.blob.size/1048576).toFixed(2)+" MB",item.blob.type.startsWith("video/")?$("bigv").videoWidth+" × "+$("bigv").videoHeight:$("big").naturalWidth+" × "+$("big").naturalHeight,"Added "+new Date(item.date).toLocaleString()].join(" · ");
   $("info").hidden=!$("info").hidden;
@@ -393,7 +414,7 @@ $("export").onclick=()=>{
     try{render(c,Infinity)}catch(e){tell("This photo is too large to edit on this device.");return}
     c.toBlob(async b=>{
       if(!b){tell("Couldn’t save this photo.");return}
-      await addPhoto(b,item.name.replace(/\.[^.]+$/,"")+"-edited.png");closeEditor();tell("Saved as a new copy in My photos.");
+      await addPhoto(b,item.name.replace(/\.[^.]+$/,"")+"-edited.png");closeEditor();tell("Saved as a new copy in PixVault.");
     },"image/png");
   },50);
 };
