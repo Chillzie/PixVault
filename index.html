@@ -73,6 +73,9 @@ button{border-radius:12px}
 :root{--bg:#000;--ink:#fff;--line:#555;--go:#6c4fe0;color-scheme:dark}
 #actions button,#editor .bar:first-child button,.topline button{color:var(--ink)}
 .ic{stroke-width:1.8}
+#grid img,#grid video{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#grid .sel{outline:4px solid var(--go);outline-offset:-4px;opacity:.55}
+#selbar{position:fixed;left:0;right:0;bottom:0;z-index:4;display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center;align-items:center;padding:.6rem;background:var(--bg);border-top:1px solid var(--go)}
 </style>
 </head>
 <body>
@@ -89,7 +92,7 @@ button{border-radius:12px}
 </section>
 <section id="s-photos">
 <h2>My photos and videos</h2>
-<div class="bar"><label>Add photos or videos <input type="file" id="add" accept="image/*,video/*" multiple></label>
+<div class="bar"><span hidden><input type="file" id="add" accept="image/*,video/*" multiple></span>
 <button id="cam">📷 Camera</button></div>
 <div class="bar" id="modes"><button data-mode="years">Years</button><button data-mode="months">Months</button><button data-mode="days">Days</button><button data-mode="all">All Photos</button></div>
 <input id="find" type="search" placeholder="Search by name or date" aria-label="Search photos" hidden>
@@ -98,6 +101,7 @@ button{border-radius:12px}
 <p><input id="pother" placeholder="Other device’s code" maxlength="6" autocapitalize="characters"> <button id="pjoin">Connect</button></p>
 <p id="pstatus" role="status">To receive, share your code and keep this app open.</p>
 <div class="bar"><button id="beamsend" disabled>Send this item</button><button id="pclose">Close</button></div></div>
+<div id="selbar" hidden><b id="count"></b><button id="sshare">Share</button><button id="sbeam">PixBeam</button><button id="sfav">Favourite</button><button id="sdel">Delete</button><button id="scancel">Cancel</button></div>
 <nav id="tabs">
 <button data-tab="library"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M6 4h12"/></svg>Library</button>
 <button data-tab="foryou"><svg viewBox="0 0 24 24"><path d="M12 20S3 15 3 8.5C3 4 9 3 12 7c3-4 9-3 9 1.500C21 15 12 20 12 20z"/></svg>For You</button>
@@ -263,7 +267,7 @@ function media(x){
 function add(tag,text,parent=$("grid")){const el=document.createElement(tag);el.textContent=text;parent.append(el);return el}
 function tiles(items){
   const box=add("div","");box.className="tiles";
-  for(const x of items){const el=media(x);el.onclick=()=>openPhoto(x,items);el.onkeydown=e=>{if(e.key==="Enter")openPhoto(x,items)};box.append(el)}
+  for(const x of items){const el=media(x);bind(el,x,items);box.append(el)}
   if(!items.length)add("p","Nothing here yet.");
 }
 function cover(x,text,go){
@@ -297,6 +301,7 @@ async function gallery(){
 function setMode(m){mode=m;document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===m));gallery()}
 function openPhoto(x,list){
   if(list)roll=list;
+  setZoom(1);
   if(list)$("viewer").classList.add("clean");
   item=x;URL.revokeObjectURL(bigUrl);bigUrl=URL.createObjectURL(x.blob);const video=x.blob.type.startsWith("video/");
   $("big").hidden=video;$("bigv").hidden=!video;$("edit").hidden=video;
@@ -351,14 +356,16 @@ $("share").onclick=async()=>{
   else{download(item.blob,item.name);tell("Sharing isn’t available here, so the original was downloaded.")}
 };
 function download(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click()}
-$("send").onclick=()=>{$("beam").hidden=false;$("pmine").textContent=$("mine").textContent;$("beamsend").disabled=!(link&&link.open)};
+$("send").onclick=()=>{queue=[];$("beam").hidden=false;$("pmine").textContent=$("mine").textContent;$("beamsend").disabled=!(link&&link.open)};
 $("pclose").onclick=()=>$("beam").hidden=true;
 $("pjoin").onclick=()=>{$("code").value=$("pother").value;$("join").onclick()};
 $("beamsend").onclick=async()=>{
   if(!link||!link.open)return;
-  say("Sending…");
-  const data=await item.blob.arrayBuffer();
-  link.send({name:item.name,type:item.blob.type,hash:await hash(data),data});
+  for(const x of queue.length?queue:[item]){
+    say("Sending "+x.name+"…");
+    const data=await x.blob.arrayBuffer();
+    link.send({name:x.name,type:x.blob.type,hash:await hash(data),data});
+  }
 };
 $("del").onclick=async()=>{if(confirm("Delete this photo from the app?")){await g("delete",item.id);$("back").onclick()}};
 $("hideit").onclick=async()=>{
@@ -477,13 +484,16 @@ document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{
 const tools=$("add").closest(".bar");
 $("menu").append(tools,$("theme").closest("p"));
 tools.addEventListener("change",()=>menu(false));$("cam").addEventListener("click",()=>menu(false));
-function setTab(t){tab=t;album="";within="";document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tab===t));gallery()}
+function setTab(t){endSelect();tab=t;album="";within="";document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tab===t));gallery()}
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{within="";setMode(b.dataset.mode)});
 $("find").oninput=()=>{query=$("find").value.trim().toLowerCase();gallery()};
 setTab("library");setMode("all");
 
-let from=null,rest=0;
+let rest=0,zoom=1,tx=0,ty=0;
+const media2=()=>[$("big"),$("bigv")];
+function paintZoom(){for(const el of media2())el.style.transform=zoom>1?"translate("+tx+"px,"+ty+"px) scale("+zoom+")":""}
+function setZoom(z){zoom=Math.min(5,Math.max(1,z));if(zoom===1)tx=ty=0;paintZoom()}
 function move(d){
   const next=roll[roll.indexOf(item)+d];
   if(!next||!$("editor").hidden)return;
@@ -491,24 +501,71 @@ function move(d){
   const el=next.blob.type.startsWith("video/")?$("bigv"):$("big");
   el.animate([{transform:"translateX("+d*100+"%)"},{transform:"none"}],{duration:220,easing:"ease-out"});
 }
-for(const id of["big","bigv"]){
-  const el=$(id);el.draggable=false;el.style.touchAction="none";
-  el.onpointerdown=e=>{from=[e.clientX,e.clientY];el.setPointerCapture(e.pointerId)};
-  el.onpointermove=e=>{if(from)el.style.transform="translateX("+(e.clientX-from[0])+"px)"};
-  el.onpointercancel=()=>{from=null;el.style.transform=""};
+for(const el of media2()){
+  const down=new Map();let start=null,gap=0,pinched=false;
+  const span=()=>{const [a,b]=[...down.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])};
+  el.draggable=false;el.style.touchAction="none";
+  el.onpointerdown=e=>{
+    down.set(e.pointerId,[e.clientX,e.clientY]);el.setPointerCapture(e.pointerId);
+    if(down.size===1){start=[e.clientX,e.clientY];pinched=false}
+    else if(down.size===2){pinched=true;gap=span()}
+  };
+  el.onpointermove=e=>{
+    const last=down.get(e.pointerId);if(!last)return;
+    down.set(e.pointerId,[e.clientX,e.clientY]);
+    if(down.size===2){const now=span();if(gap)setZoom(zoom*now/gap);gap=now}
+    else if(zoom>1){tx+=e.clientX-last[0];ty+=e.clientY-last[1];paintZoom()}
+    else if(!pinched)el.style.transform="translateX("+(e.clientX-start[0])+"px)";
+  };
+  el.onpointercancel=()=>{down.clear();paintZoom()};
   el.onpointerup=e=>{
-    if(!from)return;
-    const dx=e.clientX-from[0],dy=e.clientY-from[1];from=null;el.style.transform="";
-    if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy))move(dx<0?1:-1);
-    else if(Math.hypot(dx,dy)<10){if(!$("beam").hidden)$("beam").hidden=true;else $("viewer").classList.toggle("clean")}
+    if(!down.delete(e.pointerId)||down.size)return;
+    const dx=e.clientX-start[0],dy=e.clientY-start[1];paintZoom();
+    if(pinched)return;
+    if(Math.hypot(dx,dy)<10){if(!$("beam").hidden)$("beam").hidden=true;else $("viewer").classList.toggle("clean")}
+    else if(zoom===1&&Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy))move(dx<0?1:-1);
   };
 }
 $("viewer").addEventListener("wheel",e=>{
-  if(!$("editor").hidden||Math.abs(e.deltaX)<=Math.abs(e.deltaY))return;
+  if(!$("editor").hidden)return;
+  if(e.ctrlKey){e.preventDefault();setZoom(zoom*Math.exp(-e.deltaY/100));return}
+  if(zoom>1||Math.abs(e.deltaX)<=Math.abs(e.deltaY))return;
   e.preventDefault();
   if(Math.abs(e.deltaX)>25&&Date.now()-rest>500){rest=Date.now();move(e.deltaX>0?1:-1)}
 },{passive:false});
 addEventListener("keydown",e=>{if(e.key==="ArrowRight")move(1);if(e.key==="ArrowLeft")move(-1)});
+
+const chosenItems=new Map();let queue=[];
+function mark(el,x){
+  chosenItems.has(x.id)?chosenItems.delete(x.id):chosenItems.set(x.id,x);
+  el.classList.toggle("sel",chosenItems.has(x.id));
+  $("selbar").hidden=!chosenItems.size;$("count").textContent=chosenItems.size+" selected";
+}
+function endSelect(){chosenItems.clear();$("selbar").hidden=true;document.querySelectorAll("#grid .sel").forEach(e=>e.classList.remove("sel"))}
+function bind(el,x,items){
+  let timer,held=false,at;
+  if(chosenItems.has(x.id))el.classList.add("sel");
+  el.draggable=false;el.oncontextmenu=e=>e.preventDefault();
+  el.onpointerdown=e=>{held=false;at=[e.clientX,e.clientY];timer=setTimeout(()=>{held=true;if(!chosenItems.has(x.id))mark(el,x)},500)};
+  el.onpointermove=e=>{if(at&&Math.hypot(e.clientX-at[0],e.clientY-at[1])>10)clearTimeout(timer)};
+  el.onpointerup=el.onpointercancel=el.onpointerleave=()=>clearTimeout(timer);
+  el.onclick=()=>{if(held){held=false;return}chosenItems.size?mark(el,x):openPhoto(x,items)};
+  el.onkeydown=e=>{if(e.key==="Enter")el.onclick()};
+}
+$("scancel").onclick=endSelect;
+$("sdel").onclick=async()=>{
+  if(!confirm("Delete "+chosenItems.size+" item(s) from PixVault?"))return;
+  for(const id of chosenItems.keys())await g("delete",id);
+  endSelect();gallery();
+};
+$("sfav").onclick=async()=>{for(const x of chosenItems.values()){x.fav=true;await g("put",x)}endSelect();gallery()};
+$("sbeam").onclick=()=>{queue=[...chosenItems.values()];$("beam").hidden=false;$("pmine").textContent=$("mine").textContent;$("beamsend").textContent="Send "+queue.length+" item(s)";$("beamsend").disabled=!(link&&link.open)};
+$("send").addEventListener("click",()=>$("beamsend").textContent="Send this item");
+$("sshare").onclick=async()=>{
+  const files=[...chosenItems.values()].map(x=>new File([x.blob],x.name,{type:x.blob.type}));
+  if(navigator.canShare?.({files})){try{await navigator.share({files})}catch(e){}}
+  else files.forEach(f=>download(f,f.name));
+};
 </script>
 </body>
 </html>
