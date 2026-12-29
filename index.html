@@ -127,7 +127,7 @@ button{border-radius:12px}
 <p><button id="move">Move into hidden (removes original)</button></p>
 <p><label>Hide a copy only<br><input type="file" id="hide" multiple></label></p>
 <p id="note" role="status">Unlock to see or add photos. The first password you use becomes your password.</p>
-<div class="bar"><button id="biouse">👁 Unlock with face or fingerprint</button><button id="bioon">Turn on face or fingerprint</button><button id="biooff">Turn it off</button></div>
+<div class="bar"><button id="biouse">Scan again</button></div>
 <div id="vault"></div>
 <p><button id="reset">Forgot password: reset hidden photos</button></p>
 </section>
@@ -254,8 +254,15 @@ async function g(method,arg){
 }
 let roll=[],item=null,onlyFavs=false,thumbs=[],bigUrl="";
 async function addPhoto(blob,name){
-  try{await g("add",{blob,name,date:Date.now(),fav:false});await gallery()}
-  catch(e){alert("Couldn’t save "+name+". Storage may be full.")}
+  try{
+    if(!blob||!blob.size)throw new Error("The capture was empty.");
+    await g("add",{blob,name,date:Date.now(),fav:false});
+  }catch(e){
+    const q=await navigator.storage?.estimate?.().catch(()=>null);
+    alert("Couldn’t save "+name+". "+e.name+": "+e.message+(q?" (using "+Math.round(q.usage/1048576)+" MB of "+Math.round(q.quota/1048576)+" MB)":""));
+    return;
+  }
+  try{await gallery()}catch(e){alert("Saved, but the gallery couldn’t refresh. "+e.message)}
 }
 let tab="library",mode="all",album="",within="",query="";
 const when=x=>new Date(x.blob.lastModified||x.date);
@@ -581,14 +588,18 @@ async function bioUnlock(){
   }catch(e){note("Not recognised or cancelled. Use your password.");return false}
 }
 $("biouse").onclick=async()=>{if(await bioUnlock()){await show();note("Unlocked.")}};
-$("bioon").onclick=async()=>{
-  if(!key){note("Unlock with your password first.");return}
+async function enrol(){
   try{
     const c=await navigator.credentials.create({publicKey:{challenge:random(),rp:{name:"PixVault"},user:{id:random(),name:"PixVault",displayName:"PixVault"},pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required"}}});
-    await run("meta","put",{id:c.rawId,key},"bio");note("Turned on. Keep your password.");
-  }catch(e){note("Couldn’t turn it on. Set up a screen lock or Windows Hello first.")}
-};
-$("biooff").onclick=async()=>{await run("meta","delete","bio");note("Face or fingerprint unlock is off.")};
+    await run("meta","put",{id:c.rawId,key},"bio");note("Security created. It will open automatically next time.");
+  }catch(e){note("Unlocked, but security wasn’t created. Set up Windows Hello or a screen lock.")}
+}
+const passwordUnlock=$("open").onclick;
+$("open").onclick=async()=>{await passwordUnlock();if(key&&!await run("meta","get","bio"))await enrol()};
+document.querySelectorAll("[data-go]").forEach(x=>x.addEventListener("click",async()=>{
+  if(x.dataset.go!=="s-hidden"){if(key)lock();return}
+  if(!key&&await run("meta","get","bio"))$("biouse").onclick();
+}));
 </script>
 </body>
 </html>
