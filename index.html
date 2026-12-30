@@ -95,13 +95,40 @@ button{border-radius:12px}
 #menu>button,#menu .bar button,#menu p>button{width:3.2rem!important;height:3.2rem;padding:0;align-self:center;background:transparent;border:0;color:#fff}
 #menu>button:hover,#menu p>button:hover,#menu .bar button:hover{background:#2a2a2a}
 #themes button{width:8rem!important;height:auto;padding:.5rem}
+#s-radio canvas{background:#000;display:block}
 </style>
 </head>
 <body>
 
 <p><label>Theme <select id="theme"><option value="">Automatic</option><option>Black</option><option>White</option><option>Blue</option><option>Yellow</option><option>Red</option><option>Green</option><option>Orange</option><option>Violet</option></select></label></p>
 <header id="top"><button id="menubtn" aria-expanded="false" aria-label="Menu" title="Menu">☰</button><svg width="40" height="40" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#5b3fd6"/><path d="M14 24h9l4-6h10l4 6h9v26H14z" fill="#fff"/><circle cx="32" cy="36" r="10" fill="#5b3fd6"/><path d="M32 29a5 5 0 0 1 2 9.5V43h-4v-4.5A5 5 0 0 1 32 29z" fill="#ffc857"/></svg><h1>PixVault</h1></header>
-<div class="bar" id="menu" hidden><button data-go="s-photos">My photos and videos</button><button data-go="s-hidden">Hidden photos</button><button data-go="s-forensics">🔍 Forensics</button><button data-go="s-share"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="display:inline;vertical-align:middle;width:20px;height:20px"><path d="M21 3L2 11l8 3 3 8zM10 14L21 3"/></svg> PixBeam</button></div>
+<div class="bar" id="menu" hidden><button data-go="s-photos">My photos and videos</button><button data-go="s-hidden">Hidden photos</button><button data-go="s-radio" title="Radio viewer" aria-label="Radio viewer"></button>
+<button data-go="s-local" title="Local transfer" aria-label="Local transfer"></button>
+<button data-go="s-forensics">🔍 Forensics</button><button data-go="s-share"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="display:inline;vertical-align:middle;width:20px;height:20px"><path d="M21 3L2 11l8 3 3 8zM10 14L21 3"/></svg> PixBeam</button></div>
+<section id="s-local" hidden>
+<h2>Local transfer (same Wi-Fi, no internet)</h2>
+<p>This runs a small program on one laptop. Phones and other laptops then open a page on your Wi-Fi or hotspot to send and receive photos, with no internet needed.</p>
+<a id="local-dl" download="offline_share.py"><button>Download the program</button></a>
+<ol>
+<li>Run it once on the laptop that will host the sharing (double-click, or <code>python offline_share.py</code>).</li>
+<li>It prints a web address and a 6-digit code.</li>
+<li>On any phone connected to the same Wi-Fi or hotspot, open that address and enter the code.</li>
+</ol>
+</section>
+<section id="s-radio" hidden>
+<h2>Radio viewer (receive only)</h2>
+<p id="r-support"></p>
+<div class="bar">
+<label>Start MHz <input id="r-lo" type="number" step="0.1" value="88"></label>
+<label>End MHz <input id="r-hi" type="number" step="0.1" value="108"></label>
+<button id="r-connect">Connect dongle</button>
+<button id="r-go" disabled>Start scan</button>
+<button id="r-demo">Try a demo (no dongle needed)</button>
+<button id="r-stop" disabled>Stop</button>
+</div>
+<canvas id="r-view" width="600" height="220" style="width:100%;max-width:100%;border:1px solid var(--line);border-radius:8px"></canvas>
+<p id="r-status" role="status"></p>
+</section>
 <section id="s-forensics" hidden>
 <h2>Forensics</h2>
 <p>Files are examined on this device. Work on copies, with permission.</p>
@@ -518,7 +545,7 @@ $("export").onclick=()=>{
 const menu=open=>{$("menu").hidden=!open;$("menubtn").setAttribute("aria-expanded",open)};
 $("menubtn").onclick=()=>menu($("menu").hidden);
 document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{
-  for(const id of["s-photos","s-hidden","s-share","s-forensics"])$(id).hidden=id!==b.dataset.go;
+  for(const id of["s-photos","s-hidden","s-share","s-forensics","s-radio","s-local"])$(id).hidden=id!==b.dataset.go;
   menu(false);
 });
 
@@ -644,6 +671,70 @@ $("theme").closest("p").append(themeToggle,themes);
 
 for(const [go,name,label] of [["s-photos","photos","My photos and videos"],["s-hidden","hidden","Hidden photos"],["s-forensics","forensics","Forensics"],["s-share","beam","PixBeam"]])icon(document.querySelector('[data-go="'+go+'"]'),name,label);
 icon($("cam"),"camera","Camera");icon($("shot"),"camera","Take photo");icon($("rec"),"video","Record video");
+
+icon(document.querySelector('[data-go="s-radio"]'),"forensics","Radio viewer");
+if(!("usb" in navigator))$("r-support").textContent="This browser can’t talk to USB devices. Use Chrome or Edge on a laptop.";
+else $("r-support").textContent="For an RTL-SDR dongle. No signal is ever sent or stored, only shown on screen.";
+let dev=null,reading=false;
+$("r-connect").onclick=async()=>{
+  try{
+    dev=await navigator.usb.requestDevice({filters:[{vendorId:0x0bda}]});
+    await dev.open();
+    if(dev.configuration===null)await dev.selectConfiguration(1);
+    await dev.claimInterface(0).catch(()=>{});
+    $("r-status").textContent="Connected to "+(dev.productName||"RTL-SDR dongle")+".";
+    $("r-go").disabled=false;
+  }catch(e){$("r-status").textContent="Couldn’t connect. Check the dongle is plugged in and try again."}
+};
+async function tune(hz){
+  const u32=n=>[n&255,(n>>8)&255,(n>>16)&255,(n>>24)&255];
+  for(const [req,val] of[[0x01,1],[0x02,0],[0x03,0]])await dev.controlTransferOut({requestType:"vendor",recipient:"device",request:req,value:val,index:0});
+  await dev.controlTransferOut({requestType:"vendor",recipient:"device",request:0x05,value:0,index:0,data:undefined},new Uint8Array(u32(Math.round(hz))));
+}
+$("r-go").onclick=async()=>{
+  const lo=+$("r-lo").value*1e6,hi=+$("r-hi").value*1e6;
+  if(!(hi>lo)){$("r-status").textContent="End must be above start.";return}
+  reading=true;$("r-go").disabled=true;$("r-stop").disabled=false;
+  const c=$("r-view"),x=c.getContext("2d"),bins=c.width;
+  while(reading){
+    const row=x.createImageData(bins,1);
+    for(let i=0;i<bins;i++){
+      const hz=lo+(hi-lo)*i/bins;
+      let v=40;
+      try{
+        await tune(hz);
+        const r=await dev.transferIn(1,16384).catch(()=>null);
+        if(r&&r.data){let s=0;for(let k=0;k<r.data.byteLength;k++)s+=Math.abs(r.data.getUint8(k)-128);v=Math.min(255,s/r.data.byteLength*6)}
+      }catch(e){}
+      row.data.set([v,v,255-v,255],i*4);
+    }
+    x.putImageData(x.getImageData(0,0,bins,c.height-1),0,1);
+    x.putImageData(row,0,0);
+    $("r-status").textContent="Scanning "+$("r-lo").value+"–"+$("r-hi").value+" MHz…";
+    await new Promise(r=>setTimeout(r,30));
+  }
+};
+$("r-demo").onclick=()=>{
+  reading=false;$("r-go").disabled=true;$("r-stop").disabled=false;
+  const c=$("r-view"),x=c.getContext("2d"),bins=c.width,lo=+$("r-lo").value,hi=+$("r-hi").value,spike=lo+(hi-lo)*.6;
+  let demo=true;$("r-stop").onclick=()=>{demo=false;$("r-go").disabled=false;$("r-stop").disabled=true;$("r-status").textContent="Demo stopped."};
+  (async()=>{
+    while(demo){
+      const row=x.createImageData(bins,1);
+      for(let i=0;i<bins;i++){
+        const mhz=lo+(hi-lo)*i/bins,near=Math.abs(mhz-spike)<(hi-lo)*.01;
+        const v=40+Math.random()*20+(near?160+Math.random()*40:0);
+        row.data.set([Math.min(255,v),Math.min(255,v*.6),255-Math.min(255,v),255],i*4);
+      }
+      x.putImageData(x.getImageData(0,0,bins,c.height-1),0,1);x.putImageData(row,0,0);
+      $("r-status").textContent="Demo: a key fob near "+spike.toFixed(2)+" MHz is pressed on and off.";
+      await new Promise(r=>setTimeout(r,30));
+    }
+  })();
+};
+$("r-stop").onclick=()=>{reading=false;$("r-go").disabled=false;$("r-stop").disabled=true;$("r-status").textContent="Stopped."};
+icon(document.querySelector('[data-go="s-local"]'),"beam","Local transfer");
+fetch("offline_share.py").then(r=>r.text()).then(t=>$("local-dl").href="data:text/plain;charset=utf-8,"+encodeURIComponent(t)).catch(()=>{$("local-dl").href="#";$("local-dl").onclick=()=>alert("Couldn't find offline_share.py next to index.html. Upload it to the same repository.")});
 </script>
 <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js"></script>
 <script>
