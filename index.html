@@ -96,6 +96,7 @@ button{border-radius:12px}
 #menu>button:hover,#menu p>button:hover,#menu .bar button:hover{background:#2a2a2a}
 #themes button{width:8rem!important;height:auto;padding:.5rem}
 #s-radio canvas{background:#000;display:block}
+#beam-mode button[aria-pressed=true]{background:var(--go);color:#fff}
 </style>
 </head>
 <body>
@@ -103,18 +104,7 @@ button{border-radius:12px}
 <p><label>Theme <select id="theme"><option value="">Automatic</option><option>Black</option><option>White</option><option>Blue</option><option>Yellow</option><option>Red</option><option>Green</option><option>Orange</option><option>Violet</option></select></label></p>
 <header id="top"><button id="menubtn" aria-expanded="false" aria-label="Menu" title="Menu">☰</button><svg width="40" height="40" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#5b3fd6"/><path d="M14 24h9l4-6h10l4 6h9v26H14z" fill="#fff"/><circle cx="32" cy="36" r="10" fill="#5b3fd6"/><path d="M32 29a5 5 0 0 1 2 9.5V43h-4v-4.5A5 5 0 0 1 32 29z" fill="#ffc857"/></svg><h1>PixVault</h1></header>
 <div class="bar" id="menu" hidden><button data-go="s-photos">My photos and videos</button><button data-go="s-hidden">Hidden photos</button><button data-go="s-radio" title="Radio viewer" aria-label="Radio viewer"></button>
-<button data-go="s-local" title="Local transfer" aria-label="Local transfer"></button>
 <button data-go="s-forensics">🔍 Forensics</button><button data-go="s-share"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="display:inline;vertical-align:middle;width:20px;height:20px"><path d="M21 3L2 11l8 3 3 8zM10 14L21 3"/></svg> PixBeam</button></div>
-<section id="s-local" hidden>
-<h2>Local transfer (same Wi-Fi, no internet)</h2>
-<p>This runs a small program on one laptop. Phones and other laptops then open a page on your Wi-Fi or hotspot to send and receive photos, with no internet needed.</p>
-<a id="local-dl" download="offline_share.py"><button>Download the program</button></a>
-<ol>
-<li>Run it once on the laptop that will host the sharing (double-click, or <code>python offline_share.py</code>).</li>
-<li>It prints a web address and a 6-digit code.</li>
-<li>On any phone connected to the same Wi-Fi or hotspot, open that address and enter the code.</li>
-</ol>
-</section>
 <section id="s-radio" hidden>
 <h2>Radio viewer (receive only)</h2>
 <p id="r-support"></p>
@@ -153,10 +143,20 @@ button{border-radius:12px}
 <div class="bar" id="modes"><button data-mode="years">Years</button><button data-mode="months">Months</button><button data-mode="days">Days</button><button data-mode="all">All Photos</button></div>
 <input id="find" type="search" placeholder="Search by name or date" aria-label="Search photos" hidden>
 <div id="grid"></div>
-<div class="sheet" id="beam" hidden><h3>PixBeam</h3><p>Your code: <b id="pmine"></b></p>
+<div class="sheet" id="beam" hidden><h3>PixBeam</h3>
+<div class="bar" id="beam-mode"><button id="beam-wide" aria-pressed="true">Long range (internet)</button><button id="beam-near">Local (same Wi-Fi, no internet)</button></div>
+<div id="beam-wide-panel"><p>Your code: <b id="pmine"></b></p>
 <p><input id="pother" placeholder="Other device’s code" maxlength="6" autocapitalize="characters"> <button id="pjoin">Connect</button></p>
 <p id="pstatus" role="status">To receive, share your code and keep this app open.</p>
-<div class="bar"><button id="beamsend" disabled>Send this item</button><button id="pclose">Close</button></div></div>
+<div class="bar"><button id="beamsend" disabled>Send this item</button><button id="pclose">Close</button></div>
+</div>
+<div id="beam-near-panel" hidden>
+<p>Runs a small program on one laptop. Any phone on the same Wi-Fi or hotspot then opens a page there to send and receive — <b>no internet needed, but only devices on that same network can connect.</b></p>
+<a id="local-dl" download="offline_share.py"><button>Download the program</button></a>
+<ol><li>Run it once on the hosting laptop.</li><li>It shows a web address and a 6-digit code.</li><li>Phones on the same Wi-Fi or hotspot open that address and enter the code.</li></ol>
+<div class="bar"><button id="pclose2">Close</button></div>
+</div>
+</div>
 <div id="selbar" hidden><b id="count"></b><button id="sshare">Share</button><button id="sbeam">PixBeam</button><button id="sfav">Favourite</button><button id="sdel">Delete</button><button id="scancel">Cancel</button></div>
 <nav id="tabs">
 <button data-tab="library"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M6 4h12"/></svg>Library</button>
@@ -188,7 +188,7 @@ button{border-radius:12px}
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const chosenItems=new Map();let queue=[];
-const ICONS={photos:"M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M16 9h.1",hidden:"M6 11h12v10H6zM8.5 11V8a3.5 3.5 0 017 0v3M12 15v2",forensics:"M10 4a6 6 0 100 12 6 6 0 000-12M14.5 14.5L21 21M7.5 10a2.5 2.5 0 015 0v2",beam:"M21 3L2 11l8 3 3 8zM10 14L21 3",camera:"M3 8h4l2-3h6l2 3h4v12H3zM12 10a3.5 3.5 0 100 7 3.5 3.5 0 000-7",video:"M3 6h12v12H3zM15 10l6-3v10l-6-3",stop:"M7 7h10v10H7z",theme:"M12 3a9 9 0 100 18c2 0 2-1.5 1.5-2.5S14 16 16 16h2a3 3 0 003-3c0-6-4-10-9-10M7.5 11h.1M10 7h.1M15 7.5h.1"};
+const ICONS={photos:"M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M16 9h.1",hidden:"M6 11h12v10H6zM8.5 11V8a3.5 3.5 0 017 0v3M12 15v2",forensics:"M10 4a6 6 0 100 12 6 6 0 000-12M14.5 14.5L21 21M7.5 10a2.5 2.5 0 015 0v2",beam:"M21 3L2 11l8 3 3 8zM10 14L21 3",camera:"M3 8h4l2-3h6l2 3h4v12H3zM12 10a3.5 3.5 0 100 7 3.5 3.5 0 000-7",video:"M3 6h12v12H3zM15 10l6-3v10l-6-3",stop:"M7 7h10v10H7z",radio:"M12 12a2 2 0 100 4 2 2 0 000-4M7 15a5 5 0 017-7M5 17a9 9 0 0113-13M17 15a5 5 0 00-7-7M19 17a9 9 0 00-13-13",local:"M4 4h8v8H4zM12 14h8v8h-8zM7 4a3 3 0 013 3M7 4a3 3 0 013 3",theme:"M12 3a9 9 0 100 18c2 0 2-1.5 1.5-2.5S14 16 16 16h2a3 3 0 003-3c0-6-4-10-9-10M7.5 11h.1M10 7h.1M15 7.5h.1"};
 function icon(b,name,label){b.innerHTML='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="'+ICONS[name]+'"/></svg>';b.title=label;b.setAttribute("aria-label",label)}
 const $=id=>document.getElementById(id),say=t=>{$("status").textContent=$("pstatus").textContent=t;$("beamsend").disabled=!(link&&link.open)};
 const LETTERS="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",PREFIX="fqphoto-";
@@ -545,7 +545,7 @@ $("export").onclick=()=>{
 const menu=open=>{$("menu").hidden=!open;$("menubtn").setAttribute("aria-expanded",open)};
 $("menubtn").onclick=()=>menu($("menu").hidden);
 document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{
-  for(const id of["s-photos","s-hidden","s-share","s-forensics","s-radio","s-local"])$(id).hidden=id!==b.dataset.go;
+  for(const id of["s-photos","s-hidden","s-share","s-forensics","s-radio"])$(id).hidden=id!==b.dataset.go;
   menu(false);
 });
 
@@ -672,7 +672,7 @@ $("theme").closest("p").append(themeToggle,themes);
 for(const [go,name,label] of [["s-photos","photos","My photos and videos"],["s-hidden","hidden","Hidden photos"],["s-forensics","forensics","Forensics"],["s-share","beam","PixBeam"]])icon(document.querySelector('[data-go="'+go+'"]'),name,label);
 icon($("cam"),"camera","Camera");icon($("shot"),"camera","Take photo");icon($("rec"),"video","Record video");
 
-icon(document.querySelector('[data-go="s-radio"]'),"forensics","Radio viewer");
+icon(document.querySelector('[data-go="s-radio"]'),"radio","Radio viewer");
 if(!("usb" in navigator))$("r-support").textContent="This browser can’t talk to USB devices. Use Chrome or Edge on a laptop.";
 else $("r-support").textContent="For an RTL-SDR dongle. No signal is ever sent or stored, only shown on screen.";
 let dev=null,reading=false;
@@ -733,7 +733,11 @@ $("r-demo").onclick=()=>{
   })();
 };
 $("r-stop").onclick=()=>{reading=false;$("r-go").disabled=false;$("r-stop").disabled=true;$("r-status").textContent="Stopped."};
-icon(document.querySelector('[data-go="s-local"]'),"beam","Local transfer");
+fetch("offline_share.py").then(r=>r.text()).then(t=>$("local-dl").href="data:text/plain;charset=utf-8,"+encodeURIComponent(t)).catch(()=>{$("local-dl").href="#";$("local-dl").onclick=()=>alert("Couldn't find offline_share.py next to index.html. Upload it to the same repository.")});
+
+$("beam-wide").onclick=()=>{$("beam-wide").setAttribute("aria-pressed","true");$("beam-near").setAttribute("aria-pressed","false");$("beam-wide-panel").hidden=false;$("beam-near-panel").hidden=true};
+$("beam-near").onclick=()=>{$("beam-near").setAttribute("aria-pressed","true");$("beam-wide").setAttribute("aria-pressed","false");$("beam-wide-panel").hidden=true;$("beam-near-panel").hidden=false};
+$("pclose2").onclick=()=>$("beam").hidden=true;
 fetch("offline_share.py").then(r=>r.text()).then(t=>$("local-dl").href="data:text/plain;charset=utf-8,"+encodeURIComponent(t)).catch(()=>{$("local-dl").href="#";$("local-dl").onclick=()=>alert("Couldn't find offline_share.py next to index.html. Upload it to the same repository.")});
 </script>
 <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js"></script>
