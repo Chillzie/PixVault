@@ -81,13 +81,37 @@ button{border-radius:12px}
 #theme,#menu p label{display:none}
 #themes{flex-direction:column;margin:.4rem 0 0}
 #themes button[aria-pressed=true]{outline:2px solid var(--go)}
+#s-forensics input,#s-forensics textarea{font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:12px;padding:.6rem;max-width:100%;margin:.2rem 0}
+.fbox{border-top:1px solid var(--line);padding:.5rem 0}
+#f-out{white-space:pre-wrap;word-break:break-all;border:1px solid var(--line);padding:.7rem;border-radius:8px}
+#f-view,#f-found img{max-width:100%}
+#f-found{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}
+#f-found a{color:inherit}
+#menu{right:auto!important;width:max-content}
+#menu button{display:grid;place-items:center;min-width:3.2rem}
+#menu p{margin:0}
+#menu p{display:flex;flex-direction:column;align-items:center}
+#menu{padding:.4rem;border-radius:16px;background:#111;border-color:#333}
+#menu>button,#menu .bar button,#menu p>button{width:3.2rem!important;height:3.2rem;padding:0;align-self:center;background:transparent;border:0;color:#fff}
+#menu>button:hover,#menu p>button:hover,#menu .bar button:hover{background:#2a2a2a}
+#themes button{width:8rem!important;height:auto;padding:.5rem}
 </style>
 </head>
 <body>
 
 <p><label>Theme <select id="theme"><option value="">Automatic</option><option>Black</option><option>White</option><option>Blue</option><option>Yellow</option><option>Red</option><option>Green</option><option>Orange</option><option>Violet</option></select></label></p>
 <header id="top"><button id="menubtn" aria-expanded="false" aria-label="Menu" title="Menu">☰</button><svg width="40" height="40" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#5b3fd6"/><path d="M14 24h9l4-6h10l4 6h9v26H14z" fill="#fff"/><circle cx="32" cy="36" r="10" fill="#5b3fd6"/><path d="M32 29a5 5 0 0 1 2 9.5V43h-4v-4.5A5 5 0 0 1 32 29z" fill="#ffc857"/></svg><h1>PixVault</h1></header>
-<div class="bar" id="menu" hidden><button data-go="s-photos">My photos and videos</button><button data-go="s-hidden">Hidden photos</button><button data-go="s-share"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="display:inline;vertical-align:middle;width:20px;height:20px"><path d="M21 3L2 11l8 3 3 8zM10 14L21 3"/></svg> PixBeam</button></div>
+<div class="bar" id="menu" hidden><button data-go="s-photos">My photos and videos</button><button data-go="s-hidden">Hidden photos</button><button data-go="s-forensics">🔍 Forensics</button><button data-go="s-share"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="display:inline;vertical-align:middle;width:20px;height:20px"><path d="M21 3L2 11l8 3 3 8zM10 14L21 3"/></svg> PixBeam</button></div>
+<section id="s-forensics" hidden>
+<h2>Forensics</h2>
+<p>Files are examined on this device. Work on copies, with permission.</p>
+<div class="fbox"><input id="f-caseno" placeholder="Case number"> <input id="f-who" placeholder="Examiner"> <button id="f-report">Export report</button></div>
+<div class="fbox"><h2>1. Examine a file</h2><input type="file" id="f-file"><pre id="f-out">No file yet.</pre>
+<button id="f-lsb">Show LSB plane</button> <button id="f-extract">Read hidden text</button><br><canvas id="f-view"></canvas></div>
+<div class="fbox"><h2>2. Compare with a clean original</h2><p>Choose the original. It is compared with the file in step 1.</p><input type="file" id="f-orig" accept="image/*"><p id="f-diff"></p></div>
+<div class="fbox"><h2>3. Recover images from a disk image</h2><input type="file" id="f-disk"><p id="f-count"></p><div id="f-found"></div></div>
+<div class="fbox"><h2>4. Make a test image</h2><input type="file" id="f-cover" accept="image/*"><br><textarea id="f-secret" placeholder="Test message (plain English letters)"></textarea><br><button id="f-hide">Hide and download PNG</button></div>
+</section>
 <section id="s-share" hidden>
 <p>Your code</p>
 <div id="mine">……</div>
@@ -137,6 +161,8 @@ button{border-radius:12px}
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const chosenItems=new Map();let queue=[];
+const ICONS={photos:"M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M16 9h.1",hidden:"M6 11h12v10H6zM8.5 11V8a3.5 3.5 0 017 0v3M12 15v2",forensics:"M10 4a6 6 0 100 12 6 6 0 000-12M14.5 14.5L21 21M7.5 10a2.5 2.5 0 015 0v2",beam:"M21 3L2 11l8 3 3 8zM10 14L21 3",camera:"M3 8h4l2-3h6l2 3h4v12H3zM12 10a3.5 3.5 0 100 7 3.5 3.5 0 000-7",video:"M3 6h12v12H3zM15 10l6-3v10l-6-3",stop:"M7 7h10v10H7z",theme:"M12 3a9 9 0 100 18c2 0 2-1.5 1.5-2.5S14 16 16 16h2a3 3 0 003-3c0-6-4-10-9-10M7.5 11h.1M10 7h.1M15 7.5h.1"};
+function icon(b,name,label){b.innerHTML='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="'+ICONS[name]+'"/></svg>';b.title=label;b.setAttribute("aria-label",label)}
 const $=id=>document.getElementById(id),say=t=>{$("status").textContent=$("pstatus").textContent=t;$("beamsend").disabled=!(link&&link.open)};
 const LETTERS="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",PREFIX="fqphoto-";
 const code=Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>LETTERS[n%32]).join("");
@@ -345,11 +371,11 @@ $("rec").onclick=()=>{
   recorder=new MediaRecorder(stream);
   recorder.ondataavailable=e=>parts.push(e.data);
   recorder.onstop=async()=>{
-    $("rec").textContent="🎥 Record video";
+    icon($("rec"),"video","Record video");
     const type=recorder.mimeType||"video/webm";
     if(confirm("Save to PixVault?"))await addPhoto(new Blob(parts,{type}),"camera-"+Date.now()+(type.includes("mp4")?".mp4":".webm"));
   };
-  recorder.start(1000);$("rec").textContent="⏹ Stop recording";
+  recorder.start(1000);icon($("rec"),"stop","Stop recording");
 };
 $("camback").onclick=stopCam;
 $("shot").onclick=()=>{
@@ -492,7 +518,7 @@ $("export").onclick=()=>{
 const menu=open=>{$("menu").hidden=!open;$("menubtn").setAttribute("aria-expanded",open)};
 $("menubtn").onclick=()=>menu($("menu").hidden);
 document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{
-  for(const id of["s-photos","s-hidden","s-share"])$(id).hidden=id!==b.dataset.go;
+  for(const id of["s-photos","s-hidden","s-share","s-forensics"])$(id).hidden=id!==b.dataset.go;
   menu(false);
 });
 
@@ -605,7 +631,7 @@ document.querySelectorAll("[data-go]").forEach(x=>x.addEventListener("click",asy
 }));
 
 const themeToggle=document.createElement("button"),themes=document.createElement("div");
-themeToggle.textContent="🎨 Theme ▾";themeToggle.setAttribute("aria-expanded","false");themeToggle.style.width="100%";
+icon(themeToggle,"theme","Theme");themeToggle.setAttribute("aria-expanded","false");
 themes.id="themes";themes.className="bar";themes.hidden=true;
 const showThemes=open=>{themes.hidden=!open;themeToggle.setAttribute("aria-expanded",open)};
 themeToggle.onclick=()=>showThemes(themes.hidden);
@@ -615,6 +641,156 @@ for(const o of $("theme").options){
   themes.append(b);
 }
 $("theme").closest("p").append(themeToggle,themes);
+
+for(const [go,name,label] of [["s-photos","photos","My photos and videos"],["s-hidden","hidden","Hidden photos"],["s-forensics","forensics","Forensics"],["s-share","beam","PixBeam"]])icon(document.querySelector('[data-go="'+go+'"]'),name,label);
+icon($("cam"),"camera","Camera");icon($("shot"),"camera","Take photo");icon($("rec"),"video","Record video");
+</script>
+<script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById("f-"+id),log=[];
+let file=null,bytes=null;
+const note=t=>log.push(new Date().toISOString()+"  "+t);
+const hash=async b=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",b)),x=>x.toString(16).padStart(2,"0")).join("");
+const text=b=>new TextDecoder("latin1").decode(b);
+function save(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click()}
+function jpeg(d,s,notes){
+  let i=s+2;
+  while(i+1<d.length){
+    if(d[i]!==255)return -1;
+    const m=d[i+1];
+    if(m===217)return i+2;
+    if(m===255){i++;continue}
+    if(m===1||(m>=208&&m<=215)){i+=2;continue}
+    const len=d[i+2]*256+d[i+3];
+    if(m===254&&notes)notes.push("JPEG comment: "+text(d.subarray(i+4,i+2+len)));
+    i+=2+len;
+    if(m===218)while(i+1<d.length&&!(d[i]===255&&d[i+1]!==0&&d[i+1]!==255&&!(d[i+1]>=208&&d[i+1]<=215)))i++;
+  }
+  return -1;
+}
+function png(d,s,notes){
+  let i=s+8;
+  while(i+12<=d.length){
+    const len=((d[i]<<24)|(d[i+1]<<16)|(d[i+2]<<8)|d[i+3])>>>0,type=text(d.subarray(i+4,i+8));
+    if(!/^[A-Za-z]{4}$/.test(type)||i+12+len>d.length)return -1;
+    if(notes&&/^(tEXt|iTXt|zTXt)$/.test(type))notes.push("PNG "+type+": "+text(d.subarray(i+8,i+8+Math.min(len,500))));
+    i+=12+len;
+    if(type==="IEND")return i;
+  }
+  return -1;
+}
+function kind(d){
+  const h=text(d.subarray(0,12));
+  if(h.startsWith("\xff\xd8\xff"))return["JPEG","jpg","jpeg"];
+  if(h.startsWith("\x89PNG"))return["PNG","png"];
+  if(h.startsWith("GIF8"))return["GIF","gif"];
+  if(h.startsWith("PK"))return["ZIP or Office file","zip","docx","xlsx","pptx","apk","jar"];
+  if(h.startsWith("%PDF"))return["PDF","pdf"];
+  if(h.startsWith("BM"))return["BMP","bmp"];
+  if(h.startsWith("MZ"))return["Windows program","exe","dll"];
+  if(h.slice(8,12)==="WEBP")return["WebP","webp"];
+  if(h.slice(4,8)==="ftyp")return["MP4 or HEIC family","mp4","mov","m4v","m4a","heic","heif","3gp"];
+  return["Unknown"];
+}
+$("file").onchange=async e=>{
+  file=e.target.files[0];if(!file)return;
+  $("view").width=0;$("diff").textContent="";$("out").textContent="Working…";
+  try{
+    bytes=new Uint8Array(await file.arrayBuffer());
+    const k=kind(bytes),ext=file.name.split(".").pop().toLowerCase(),notes=[],sum=await hash(bytes);
+    const lines=["Name: "+file.name,"Size: "+file.size+" bytes","Modified: "+new Date(file.lastModified).toISOString(),"SHA-256: "+sum,"Detected type: "+k[0],k.length>1&&!k.includes(ext)?"WARNING: extension ."+ext+" does not match the contents":"Extension check: "+(k.length>1?"matches":"not possible")];
+    const end=k[0]==="JPEG"?jpeg(bytes,0,notes):k[0]==="PNG"?png(bytes,0,notes):null;
+    if(end===-1)lines.push("Image structure: damaged or incomplete");
+    else if(end!==null){
+      const extra=bytes.length-end;
+      lines.push(extra?"WARNING: "+extra+" bytes after the end of the image. They begin as: "+kind(bytes.subarray(end))[0]:"Appended data: none");
+      if(extra)lines.push("Preview: "+text(bytes.subarray(end,end+200)).replace(/[^\x20-\x7e]/g,"."));
+    }
+    let meta=null,failed=false;
+    try{meta=await exifr.parse(file,{xmp:true,iptc:true,userComment:true})}catch(x){failed=true}
+    lines.push("","Metadata:",...(meta?Object.entries(meta).map(([n,v])=>n+": "+(v instanceof Uint8Array?"("+v.length+" bytes)":typeof v==="object"?JSON.stringify(v):v)):[failed?"Could not be read":"None found"]),...notes);
+    $("out").textContent=lines.join("\n");
+    note("Examined "+file.name+"\n"+lines.join("\n"));
+  }catch(x){$("out").textContent="Couldn’t examine this file: "+x.message}
+};
+async function pixels(f){
+  const b=await createImageBitmap(f,{premultiplyAlpha:"none",colorSpaceConversion:"none"}),c=document.createElement("canvas");
+  c.width=b.width;c.height=b.height;
+  const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(b,0,0);
+  return{c,x,img:x.getImageData(0,0,c.width,c.height)};
+}
+function show(img){const c=$("view");c.width=img.width;c.height=img.height;c.getContext("2d").putImageData(img,0,0)}
+$("lsb").onclick=async()=>{
+  if(!file)return;
+  try{
+    const{img}=await pixels(file),d=img.data;
+    for(let i=0;i<d.length;i+=4){for(let j=0;j<3;j++)d[i+j]=(d[i+j]&1)*255;d[i+3]=255}
+    show(img);note("Viewed LSB plane of "+file.name);
+  }catch(x){alert("This file can’t be opened as an image.")}
+};
+$("extract").onclick=async()=>{
+  if(!file)return;
+  try{
+    const d=(await pixels(file)).img.data;
+    let out="",byte=0,n=0;
+    for(let i=0;i<d.length&&out.length<5000;i++){
+      if(i%4===3)continue;
+      byte=(byte<<1)|(d[i]&1);
+      if(++n===8){if(byte!==10&&(byte<32||byte>126))break;out+=String.fromCharCode(byte);byte=n=0}
+    }
+    const msg=out.length>=4?"Possible hidden text: "+out:"No simple LSB text found. This does not rule out hidden data.";
+    $("out").textContent+="\n\n"+msg;note(msg);
+  }catch(x){alert("This file can’t be opened as an image.")}
+};
+$("orig").onchange=async e=>{
+  const o=e.target.files[0];if(!o||!file){$("diff").textContent="Choose the file in step 1 first.";return}
+  try{
+    const a=(await pixels(file)).img,b=(await pixels(o)).img;
+    if(a.width!==b.width||a.height!==b.height){$("diff").textContent="The two images have different sizes.";return}
+    let n=0;
+    for(let i=0;i<a.data.length;i+=4){
+      const changed=[0,1,2,3].some(j=>a.data[i+j]!==b.data[i+j]);
+      if(changed){n++;a.data.set([255,0,0,255],i)}
+    }
+    show(a);
+    const msg=n+" pixels differ from "+o.name+" (shown in red above)";
+    $("diff").textContent=msg;note(msg+"; original SHA-256 "+await hash(await o.arrayBuffer()));
+  }catch(x){$("diff").textContent="Couldn’t compare these files."}
+};
+$("disk").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  $("found").textContent="";
+  if(f.size>524288000){$("count").textContent="Use an image under 500 MB, or use PhotoRec.";return}
+  $("count").textContent="Searching…";
+  const d=new Uint8Array(await f.arrayBuffer()),sum=await hash(d);
+  note("Disk image "+f.name+", "+f.size+" bytes, SHA-256 "+sum);
+  let n=0;
+  for(let i=0;i+8<d.length&&n<200;i++){
+    const j=d[i]===255&&d[i+1]===216&&d[i+2]===255,p=d[i]===137&&d[i+1]===80&&d[i+2]===78&&d[i+3]===71;
+    if(!j&&!p)continue;
+    const end=j?jpeg(d,i):png(d,i);
+    if(end<0)continue;
+    const part=d.slice(i,end),name="recovered_"+i+(j?".jpg":".png"),a=document.createElement("a"),img=new Image();
+    a.href=URL.createObjectURL(new Blob([part],{type:j?"image/jpeg":"image/png"}));a.download=name;
+    img.src=a.href;img.alt=name;a.append(img,name);$("found").append(a);n++;
+    note("Carved "+name+" at byte "+i+", "+part.length+" bytes, SHA-256 "+await hash(part));
+  }
+  $("count").textContent=n+" image(s) found"+(n===200?" (stopped at 200)":"")+". Click one to save it. SHA-256 of disk image: "+sum;
+};
+$("hide").onclick=async()=>{
+  const f=$("cover").files[0],m=$("secret").value;
+  if(!f||!m||/[^\n\x20-\x7e]/.test(m)){alert("Choose an image and type a message using plain English characters.");return}
+  const{c,x,img}=await pixels(f),d=img.data,bits=[...m+"\0"].flatMap(ch=>[7,6,5,4,3,2,1,0].map(s=>(ch.charCodeAt(0)>>s)&1));
+  if(bits.length>c.width*c.height*3){alert("The message is too long for this image.");return}
+  for(let i=3;i<d.length;i+=4)d[i]=255;
+  for(let i=0,k=0;k<bits.length;i++){if(i%4===3)continue;d[i]=(d[i]&254)|bits[k++]}
+  x.putImageData(img,0,0);
+  c.toBlob(b=>save(b,"test-hidden.png"),"image/png");
+};
+$("report").onclick=()=>save(new Blob(["PixVault Forensics report\nCase: "+$("caseno").value+"\nExaminer: "+$("who").value+"\nExported: "+new Date().toISOString()+"\n\n"+log.join("\n\n")],{type:"text/plain"}),"forensic-report.txt");
+onbeforeunload=e=>{if(log.length)e.preventDefault()};
+})();
 </script>
 </body>
 </html>
