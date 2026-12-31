@@ -95,8 +95,16 @@ button{border-radius:12px}
 #menu>button,#menu .bar button,#menu p>button{width:3.2rem!important;height:3.2rem;padding:0;align-self:center;background:transparent;border:0;color:#fff}
 #menu>button:hover,#menu p>button:hover,#menu .bar button:hover{background:#2a2a2a}
 #themes button{width:8rem!important;height:auto;padding:.5rem}
-#s-radio canvas{background:#000;display:block}
+#s-radio canvas{display:block;width:100%}
+#r-scope{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#000}
+#r-plot,#r-axis,#r-view{width:100%}
 #beam-mode button[aria-pressed=true]{background:var(--go);color:#fff}
+#n-results h3{margin:1rem 0 .3rem}
+#n-results table{width:100%;border-collapse:collapse;font-size:.9rem}
+#n-results td,#n-results th{border-bottom:1px solid var(--line);padding:.3rem .5rem;text-align:left}
+.tag{display:inline-block;padding:.1rem .5rem;border-radius:1rem;font-size:.75rem;margin-right:.3rem}
+.tag.ok{background:#1e6b3f;color:#fff}.tag.warn{background:#8a5a00;color:#fff}.tag.bad{background:#7a1f1f;color:#fff}
+#c-pad button{padding:.8rem 0;font:1rem ui-monospace,monospace}
 </style>
 </head>
 <body>
@@ -104,7 +112,35 @@ button{border-radius:12px}
 <p><label>Theme <select id="theme"><option value="">Automatic</option><option>Black</option><option>White</option><option>Blue</option><option>Yellow</option><option>Red</option><option>Green</option><option>Orange</option><option>Violet</option></select></label></p>
 <header id="top"><button id="menubtn" aria-expanded="false" aria-label="Menu" title="Menu">☰</button><svg width="40" height="40" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#5b3fd6"/><path d="M14 24h9l4-6h10l4 6h9v26H14z" fill="#fff"/><circle cx="32" cy="36" r="10" fill="#5b3fd6"/><path d="M32 29a5 5 0 0 1 2 9.5V43h-4v-4.5A5 5 0 0 1 32 29z" fill="#ffc857"/></svg><h1>PixVault</h1></header>
 <div class="bar" id="menu" hidden><button data-go="s-photos">My photos and videos</button><button data-go="s-hidden">Hidden photos</button><button data-go="s-radio" title="Radio viewer" aria-label="Radio viewer"></button>
-<button data-go="s-forensics">🔍 Forensics</button><button data-go="s-share"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="display:inline;vertical-align:middle;width:20px;height:20px"><path d="M21 3L2 11l8 3 3 8zM10 14L21 3"/></svg> PixBeam</button></div>
+<button data-go="s-forensics">🔍 Forensics</button>
+<button data-go="s-scan" title="Network scanner" aria-label="Network scanner"></button>
+<button data-go="s-calc" title="Scientific calculator" aria-label="Scientific calculator"></button>
+<button data-go="s-notes" title="Notes" aria-label="Notes"></button><button data-go="s-share"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="display:inline;vertical-align:middle;width:20px;height:20px"><path d="M21 3L2 11l8 3 3 8zM10 14L21 3"/></svg> PixBeam</button></div>
+<section id="s-scan" hidden>
+<h2>Network scanner</h2>
+<p>A browser can’t send raw packets, so this isn’t a true port scanner like Nmap — it uses the public lookups and checks a browser is allowed to make. Use it on domains and sites you own or have permission to test.</p>
+<div class="bar"><input id="n-target" placeholder="example.com or https://example.com" style="flex:1"><button id="n-go">Scan</button></div>
+<p id="n-status" role="status"></p>
+<div id="n-results"></div>
+</section>
+<section id="s-calc" hidden>
+<h2>Scientific calculator</h2>
+<input id="c-screen" readonly style="width:100%;box-sizing:border-box;font:1.6rem ui-monospace,monospace;text-align:right;padding:.6rem;border-radius:8px;border:1px solid var(--line);background:transparent;color:inherit">
+<div id="c-pad" style="display:grid;grid-template-columns:repeat(5,1fr);gap:.4rem;margin-top:.5rem"></div>
+<div class="bar"><label><input type="radio" name="c-ang" value="deg" checked> Degrees</label><label><input type="radio" name="c-ang" value="rad"> Radians</label></div>
+</section>
+<section id="s-notes" hidden>
+<h2>Notes</h2>
+<p>Notes use the same password as Hidden photos — unlocking one unlocks the other.</p>
+<div id="notes-lock"><p id="nt-msg" role="status"></p><button id="nt-goto">Go unlock Hidden photos</button></div>
+<div id="notes-body" hidden>
+<div class="bar"><button id="nt-new">New note</button></div>
+<div id="nt-list"></div>
+<div id="nt-edit" hidden><input id="nt-title" placeholder="Title" style="width:100%;box-sizing:border-box"><br>
+<textarea id="nt-text" rows="10" style="width:100%;box-sizing:border-box;font:inherit"></textarea>
+<div class="bar"><button id="nt-save">Save</button><button id="nt-del">Delete</button><button id="nt-back">Back</button></div></div>
+</div>
+</section>
 <section id="s-radio" hidden>
 <h2>Radio viewer (receive only)</h2>
 <p id="r-support"></p>
@@ -116,7 +152,8 @@ button{border-radius:12px}
 <button id="r-demo">Try a demo (no dongle needed)</button>
 <button id="r-stop" disabled>Stop</button>
 </div>
-<canvas id="r-view" width="600" height="220" style="width:100%;max-width:100%;border:1px solid var(--line);border-radius:8px"></canvas>
+<div class="bar"><label><input type="checkbox" id="r-peak"> Peak hold</label><button id="r-reset" disabled>Reset peaks</button></div>
+<div id="r-scope"><canvas id="r-plot" width="600" height="140"></canvas><canvas id="r-axis" width="600" height="18"></canvas><canvas id="r-view" width="600" height="160"></canvas></div>
 <p id="r-status" role="status"></p>
 </section>
 <section id="s-forensics" hidden>
@@ -229,7 +266,7 @@ $("pick").onchange=async e=>{
 
 const note=t=>$("note").textContent=t,enc=new TextEncoder();
 let key=null,urls=[];
-const db=new Promise((ok,no)=>{const r=indexedDB.open("vault",1);r.onupgradeneeded=()=>{r.result.createObjectStore("photos",{autoIncrement:true});r.result.createObjectStore("meta")};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const db=new Promise((ok,no)=>{const r=indexedDB.open("vault",2);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains("photos"))d.createObjectStore("photos",{autoIncrement:true});if(!d.objectStoreNames.contains("meta"))d.createObjectStore("meta");if(!d.objectStoreNames.contains("notes"))d.createObjectStore("notes",{autoIncrement:true})};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 async function run(store,method,...args){
   const d=await db;
   return new Promise((ok,no)=>{const t=d.transaction(store,"readwrite"),r=t.objectStore(store)[method](...args);t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error)});
@@ -545,7 +582,7 @@ $("export").onclick=()=>{
 const menu=open=>{$("menu").hidden=!open;$("menubtn").setAttribute("aria-expanded",open)};
 $("menubtn").onclick=()=>menu($("menu").hidden);
 document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{
-  for(const id of["s-photos","s-hidden","s-share","s-forensics","s-radio"])$(id).hidden=id!==b.dataset.go;
+  for(const id of["s-photos","s-hidden","s-share","s-forensics","s-radio","s-scan","s-calc","s-notes"])$(id).hidden=id!==b.dataset.go;
   menu(false);
 });
 
@@ -691,43 +728,56 @@ async function tune(hz){
   for(const [req,val] of[[0x01,1],[0x02,0],[0x03,0]])await dev.controlTransferOut({requestType:"vendor",recipient:"device",request:req,value:val,index:0});
   await dev.controlTransferOut({requestType:"vendor",recipient:"device",request:0x05,value:0,index:0,data:undefined},new Uint8Array(u32(Math.round(hz))));
 }
+const dBu=v=>(-50-50*(1-v/255)).toFixed(0);
+function axis(lo,hi){
+  const c=$("r-axis"),x=c.getContext("2d"),w=c.width;
+  x.clearRect(0,0,w,c.height);x.fillStyle="#9a8fd6";x.font="10px monospace";x.textBaseline="top";
+  const step=Math.max(1,Math.round((hi-lo)/8));
+  for(let f=Math.ceil(lo/step)*step;f<=hi;f+=step){const px=(f-lo)/(hi-lo)*w;x.fillRect(px,0,1,4);x.fillText(f+" MHz",Math.min(px+2,w-50),5)}
+}
+let peaks=null;
+$("r-peak").onchange=()=>{peaks=$("r-peak").checked?new Float32Array($("r-view").width):null;$("r-reset").disabled=!peaks};
+$("r-reset").onclick=()=>peaks?.fill(0);
+function plotRow(vals,lo,hi){
+  const line=$("r-plot"),x=line.getContext("2d"),w=line.width,h=line.height;
+  x.clearRect(0,0,w,h);x.strokeStyle="#333";for(let g=1;g<4;g++){x.beginPath();x.moveTo(0,h*g/4);x.lineTo(w,h*g/4);x.stroke()}
+  if(peaks)for(let i=0;i<w;i++)peaks[i]=Math.max(peaks[i]||0,vals[i]);
+  const draw=(arr,color)=>{x.strokeStyle=color;x.beginPath();for(let i=0;i<w;i++){const y=h-(arr[i]/255)*h;i?x.lineTo(i,y):x.moveTo(i,y)}x.stroke()};
+  if(peaks)draw(peaks,"#ff8a3d");
+  draw(vals,"#7b61ee");
+  axis(lo,hi);
+}
+async function sweep(getVal,lo,hi,status){
+  const c=$("r-view"),x=c.getContext("2d"),bins=c.width,vals=new Float32Array(bins);
+  for(let i=0;i<bins;i++)vals[i]=await getVal(lo+(hi-lo)*i/bins,i);
+  x.putImageData(x.getImageData(0,0,bins,c.height-1),0,1);
+  const row=x.createImageData(bins,1);
+  for(let i=0;i<bins;i++){const v=vals[i];row.data.set([v,v*.4,255-v,255],i*4)}
+  x.putImageData(row,0,0);
+  plotRow(vals,lo,hi);
+  $("r-status").textContent=status+" · peak "+dBu(Math.max(...vals))+" dB (relative)";
+}
 $("r-go").onclick=async()=>{
-  const lo=+$("r-lo").value*1e6,hi=+$("r-hi").value*1e6;
+  const lo=+$("r-lo").value,hi=+$("r-hi").value;
   if(!(hi>lo)){$("r-status").textContent="End must be above start.";return}
   reading=true;$("r-go").disabled=true;$("r-stop").disabled=false;
-  const c=$("r-view"),x=c.getContext("2d"),bins=c.width;
   while(reading){
-    const row=x.createImageData(bins,1);
-    for(let i=0;i<bins;i++){
-      const hz=lo+(hi-lo)*i/bins;
+    await sweep(async mhz=>{
       let v=40;
-      try{
-        await tune(hz);
-        const r=await dev.transferIn(1,16384).catch(()=>null);
-        if(r&&r.data){let s=0;for(let k=0;k<r.data.byteLength;k++)s+=Math.abs(r.data.getUint8(k)-128);v=Math.min(255,s/r.data.byteLength*6)}
-      }catch(e){}
-      row.data.set([v,v,255-v,255],i*4);
-    }
-    x.putImageData(x.getImageData(0,0,bins,c.height-1),0,1);
-    x.putImageData(row,0,0);
-    $("r-status").textContent="Scanning "+$("r-lo").value+"–"+$("r-hi").value+" MHz…";
+      try{await tune(mhz*1e6);const r=await dev.transferIn(1,16384).catch(()=>null);
+        if(r&&r.data){let s=0;for(let k=0;k<r.data.byteLength;k++)s+=Math.abs(r.data.getUint8(k)-128);v=Math.min(255,s/r.data.byteLength*6)}}catch(e){}
+      return v;
+    },lo,hi,"Scanning "+lo+"–"+hi+" MHz");
     await new Promise(r=>setTimeout(r,30));
   }
 };
 $("r-demo").onclick=()=>{
   reading=false;$("r-go").disabled=true;$("r-stop").disabled=false;
-  const c=$("r-view"),x=c.getContext("2d"),bins=c.width,lo=+$("r-lo").value,hi=+$("r-hi").value,spike=lo+(hi-lo)*.6;
+  const lo=+$("r-lo").value,hi=+$("r-hi").value,spike=lo+(hi-lo)*.6;
   let demo=true;$("r-stop").onclick=()=>{demo=false;$("r-go").disabled=false;$("r-stop").disabled=true;$("r-status").textContent="Demo stopped."};
   (async()=>{
     while(demo){
-      const row=x.createImageData(bins,1);
-      for(let i=0;i<bins;i++){
-        const mhz=lo+(hi-lo)*i/bins,near=Math.abs(mhz-spike)<(hi-lo)*.01;
-        const v=40+Math.random()*20+(near?160+Math.random()*40:0);
-        row.data.set([Math.min(255,v),Math.min(255,v*.6),255-Math.min(255,v),255],i*4);
-      }
-      x.putImageData(x.getImageData(0,0,bins,c.height-1),0,1);x.putImageData(row,0,0);
-      $("r-status").textContent="Demo: a key fob near "+spike.toFixed(2)+" MHz is pressed on and off.";
+      await sweep(async mhz=>{const near=Math.abs(mhz-spike)<(hi-lo)*.01;return 40+Math.random()*20+(near?160+Math.random()*40:0)},lo,hi,"Demo: a key fob near "+spike.toFixed(2)+" MHz is pressed on and off");
       await new Promise(r=>setTimeout(r,30));
     }
   })();
@@ -739,6 +789,165 @@ $("beam-wide").onclick=()=>{$("beam-wide").setAttribute("aria-pressed","true");$
 $("beam-near").onclick=()=>{$("beam-near").setAttribute("aria-pressed","true");$("beam-wide").setAttribute("aria-pressed","false");$("beam-wide-panel").hidden=true;$("beam-near-panel").hidden=false};
 $("pclose2").onclick=()=>$("beam").hidden=true;
 fetch("offline_share.py").then(r=>r.text()).then(t=>$("local-dl").href="data:text/plain;charset=utf-8,"+encodeURIComponent(t)).catch(()=>{$("local-dl").href="#";$("local-dl").onclick=()=>alert("Couldn't find offline_share.py next to index.html. Upload it to the same repository.")});
+icon(document.querySelector('[data-go="s-scan"]'),"forensics","Network scanner");
+function host(t){try{return new URL(/^https?:\/\//.test(t)?t:"https://"+t).hostname}catch(e){return t.trim()}}
+function esc(t){return (t??"").toString().replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))}
+async function dns(name,type){
+  try{
+    const r=await fetch("https://dns.google/resolve?name="+encodeURIComponent(name)+"&type="+type);
+    if(!r.ok)return[];
+    return (await r.json()).Answer||[];
+  }catch(e){return null}
+}
+async function rdap(domain){
+  try{
+    const r=await fetch("https://rdap.org/domain/"+encodeURIComponent(domain));
+    if(!r.ok)return null;
+    return r.json();
+  }catch(e){return null}
+}
+async function headerAudit(url){
+  try{
+    const r=await fetch(url,{mode:"cors",redirect:"follow"});
+    const h=r.headers,checks=[
+      ["Strict-Transport-Security","Forces HTTPS on future visits"],
+      ["Content-Security-Policy","Restricts where scripts/content can load from"],
+      ["X-Frame-Options","Blocks the page being framed by other sites"],
+      ["X-Content-Type-Options","Stops MIME-type sniffing"],
+      ["Referrer-Policy","Controls what’s sent in the Referer header"],
+      ["Permissions-Policy","Restricts browser features like camera/mic"],
+    ];
+    return{status:r.status,rows:checks.map(([k,d])=>[k,h.get(k),d])};
+  }catch(e){return{error:"Blocked by the site’s CORS policy, or unreachable, so headers can’t be read from here."}}
+}
+async function portCheck(hostname){
+  const ports=[80,443,8080,8443,3000,8000],out=[];
+  for(const p of ports){
+    const url=(p===443||p===8443?"https://":"http://")+hostname+":"+p+"/";
+    const ok=await new Promise(res=>{
+      const img=new Image(),t=setTimeout(()=>res(false),2500);
+      img.onload=img.onerror=()=>{clearTimeout(t);res(true)};
+      img.src=url+"favicon.ico?_="+Date.now();
+    });
+    out.push([p,ok]);
+  }
+  return out;
+}
+$("n-go").onclick=async()=>{
+  const raw=$("n-target").value.trim();if(!raw)return;
+  const hn=host(raw),url=/^https?:\/\//.test(raw)?raw:"https://"+raw;
+  $("n-results").innerHTML="";$("n-status").textContent="Scanning "+hn+"…";
+  let html="";
+
+  const a=await dns(hn,"A"),aaaa=await dns(hn,"AAAA"),mx=await dns(hn,"MX"),txt=await dns(hn,"TXT"),ns=await dns(hn,"NS");
+  if([a,aaaa,mx,txt,ns].some(x=>x===null))html+="<h3>DNS</h3><p>Couldn’t reach the DNS lookup service. Check your internet connection.</p>";
+  else{
+    const rows=r=>r.map(x=>"<tr><td>"+esc(x.name)+"</td><td>"+esc(x.data)+"</td><td>"+x.TTL+"s</td></tr>").join("")||"<tr><td colspan=3>None found</td></tr>";
+    html+="<h3>DNS records</h3><table><tr><th>Name</th><th>Value</th><th>TTL</th></tr>"+rows(a)+rows(aaaa)+rows(mx)+rows(ns)+rows(txt)+"</table>";
+  }
+
+  const w=await rdap(hn);
+  html+="<h3>Domain registration (RDAP/WHOIS)</h3>";
+  if(!w)html+="<p>No RDAP record found, or the registry doesn’t publish one for this domain.</p>";
+  else{
+    const ev=n=>w.events?.find(e=>e.eventAction===n)?.eventDate;
+    html+="<table>"+
+      "<tr><td>Registrar</td><td>"+esc(w.entities?.find(e=>e.roles?.includes("registrar"))?.vcardArray?.[1]?.find(x=>x[0]==="fn")?.[3]||"Unknown")+"</td></tr>"+
+      "<tr><td>Registered</td><td>"+esc(ev("registration")||"Unknown")+"</td></tr>"+
+      "<tr><td>Expires</td><td>"+esc(ev("expiration")||"Unknown")+"</td></tr>"+
+      "<tr><td>Name servers</td><td>"+esc((w.nameservers||[]).map(x=>x.ldhName).join(", ")||"Unknown")+"</td></tr>"+
+      "</table>";
+  }
+
+  $("n-status").textContent="Checking HTTP security headers…";
+  const h=await headerAudit(url);
+  html+="<h3>HTTP security headers</h3>";
+  if(h.error)html+="<p>"+esc(h.error)+"</p>";
+  else{
+    html+="<p>Response status: "+h.status+"</p><table><tr><th>Header</th><th>Value</th><th>Purpose</th></tr>"+
+      h.rows.map(([k,v,d])=>"<tr><td>"+k+" <span class=\"tag "+(v?"ok":"warn")+"\">"+(v?"present":"missing")+"</span></td><td>"+esc(v||"—")+"</td><td>"+d+"</td></tr>").join("")+"</table>";
+  }
+
+  $("n-status").textContent="Checking common web ports (best effort, ~15s)…";
+  const ports=await portCheck(hn);
+  html+="<h3>Common web ports (best effort)</h3><p>Browsers can’t do a real port scan; this only notices a port if it answers like a web server. A “no response” does not prove a port is closed.</p><table><tr><th>Port</th><th>Result</th></tr>"+
+    ports.map(([p,ok])=>"<tr><td>"+p+"</td><td><span class=\"tag "+(ok?"ok":"bad")+"\">"+(ok?"responded":"no response")+"</span></td></tr>").join("")+"</table>";
+
+  $("n-results").innerHTML=html;
+  $("n-status").textContent="Done.";
+};
+icon(document.querySelector('[data-go="s-calc"]'),"forensics","Scientific calculator");
+const CKEYS=["sin","cos","tan","(",")","asin","acos","atan","^","√","log","ln","7","8","9","÷","4","5","6","×","1","2","3","−","0",".","π","e","+","C","⌫","%","1/x","="];
+let cexpr="";
+function crender(){$("c-screen").value=cexpr||"0"}
+for(const k of CKEYS){const b=document.createElement("button");b.textContent=k;b.onclick=()=>ctap(k);$("c-pad").append(b)}
+function ctap(k){
+  if(k==="C"){cexpr="";return crender()}
+  if(k==="⌫"){cexpr=cexpr.slice(0,-1);return crender()}
+  if(k==="="){
+    try{
+      const rad=document.querySelector('input[name="c-ang"]:checked').value==="rad";
+      const deg=v=>rad?v:v*Math.PI/180;
+      let e=cexpr.replace(/×/g,"*").replace(/÷/g,"/").replace(/−/g,"-").replace(/π/g,"Math.PI").replace(/\be\b/g,"Math.E")
+        .replace(/√\(/g,"Math.sqrt(").replace(/(\d+(\.\d+)?)\^(\d+(\.\d+)?)/g,"Math.pow($1,$3)")
+        .replace(/\basin\(/g,"(rad?1:180/Math.PI)*Math.asin(").replace(/\bacos\(/g,"(rad?1:180/Math.PI)*Math.acos(").replace(/\batan\(/g,"(rad?1:180/Math.PI)*Math.atan(")
+        .replace(/\blog\(/g,"Math.log10(").replace(/\bln\(/g,"Math.log(")
+        .replace(/\bsin\(([^()]*)\)/g,"Math.sin(deg($1))").replace(/\bcos\(([^()]*)\)/g,"Math.cos(deg($1))").replace(/\btan\(([^()]*)\)/g,"Math.tan(deg($1))");
+      let opens=0;for(const ch of e)opens+=ch==="("?1:ch===")"?-1:0;
+      if(!/^[0-9+\-*/.()%,\sa-zA-Z]*$/.test(e))throw 0;
+      const v=Function("Math","deg","rad","return "+e+")".repeat(Math.max(0,opens)))(Math,deg,rad);
+      cexpr=(Math.round(v*1e10)/1e10).toString();
+    }catch(x){cexpr="Error"}
+    return crender();
+  }
+  if(k==="√"){cexpr+="√(";return crender()}
+  if(["sin","cos","tan","asin","acos","atan","log","ln"].includes(k)){cexpr+=k+"(";return crender()}
+  if(k==="1/x"){cexpr="1/("+(cexpr||"0")+")";return crender()}
+  if(k==="%"){cexpr="("+(cexpr||"0")+")/100";return crender()}
+  if(cexpr==="Error")cexpr="";
+  cexpr+=k;crender();
+}
+crender();
+document.addEventListener("click",e=>{
+  if(!$("menu").hidden&&!$("menu").contains(e.target)&&e.target!==$("menubtn")&&!$("menubtn").contains(e.target))menu(false);
+});
+icon(document.querySelector('[data-go="s-notes"]'),"hidden","Notes");
+let editingId=null;
+function nrefresh(){
+  if(key){$("notes-lock").hidden=true;$("notes-body").hidden=false;$("nt-edit").hidden=true;nlist()}
+  else{$("notes-lock").hidden=false;$("notes-body").hidden=true;$("nt-msg").textContent="Locked. Unlock Hidden photos with your password to open Notes."}
+}
+$("nt-goto").onclick=()=>document.querySelector('[data-go="s-hidden"]').click();
+document.querySelector('[data-go="s-notes"]').addEventListener("click",nrefresh);
+async function nlist(){
+  const ids=await run("notes","getAllKeys");
+  $("nt-list").innerHTML="";
+  for(const id of ids){
+    const n=JSON.parse(new TextDecoder().decode(await unseal(await run("notes","get",id))));
+    const b=document.createElement("button");b.style.display="block";b.style.width="100%";b.style.textAlign="left";
+    b.textContent=(n.title||"Untitled")+" — "+new Date(n.date).toLocaleString();
+    b.onclick=()=>{editingId=id;$("nt-title").value=n.title;$("nt-text").value=n.text;$("nt-edit").hidden=false};
+    $("nt-list").append(b);
+  }
+  if(!ids.length)$("nt-list").textContent="No notes yet.";
+}
+$("nt-new").onclick=()=>{editingId=null;$("nt-title").value="";$("nt-text").value="";$("nt-edit").hidden=false};
+$("nt-back").onclick=async()=>{$("nt-edit").hidden=true;await nlist()};
+$("nt-save").onclick=async()=>{
+  if(!key)return nrefresh();
+  const n={title:$("nt-title").value.trim(),text:$("nt-text").value,date:Date.now()};
+  const sealed=await seal(enc.encode(JSON.stringify(n)));
+  if(editingId!==null)await run("notes","put",sealed,editingId);else await run("notes","add",sealed);
+  $("nt-edit").hidden=true;await nlist();
+};
+$("nt-del").onclick=async()=>{
+  if(editingId===null){$("nt-edit").hidden=true;return}
+  if(confirm("Delete this note?")){await run("notes","delete",editingId);$("nt-edit").hidden=true;await nlist()}
+};
+const realLock=$("lock").onclick;
+$("lock").onclick=()=>{realLock();nrefresh()};
+const realOpen=$("open").onclick;
+$("open").onclick=async()=>{await realOpen();nrefresh()};
 </script>
 <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js"></script>
 <script>
