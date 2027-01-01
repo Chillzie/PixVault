@@ -105,6 +105,7 @@ button{border-radius:12px}
 .tag{display:inline-block;padding:.1rem .5rem;border-radius:1rem;font-size:.75rem;margin-right:.3rem}
 .tag.ok{background:#1e6b3f;color:#fff}.tag.warn{background:#8a5a00;color:#fff}.tag.bad{background:#7a1f1f;color:#fff}
 #c-pad button{padding:.8rem 0;font:1rem ui-monospace,monospace}
+#loc-map{background:#222}
 </style>
 </head>
 <body>
@@ -115,7 +116,9 @@ button{border-radius:12px}
 <button data-go="s-forensics">🔍 Forensics</button>
 <button data-go="s-scan" title="Network scanner" aria-label="Network scanner"></button>
 <button data-go="s-calc" title="Scientific calculator" aria-label="Scientific calculator"></button>
-<button data-go="s-notes" title="Notes" aria-label="Notes"></button><button data-go="s-share"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="display:inline;vertical-align:middle;width:20px;height:20px"><path d="M21 3L2 11l8 3 3 8zM10 14L21 3"/></svg> PixBeam</button></div>
+<button data-go="s-notes" title="Notes" aria-label="Notes"></button>
+<button data-go="s-backup" title="Backup and restore" aria-label="Backup and restore"></button>
+<button data-go="s-location" title="Location" aria-label="Location"></button><button data-go="s-share"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="display:inline;vertical-align:middle;width:20px;height:20px"><path d="M21 3L2 11l8 3 3 8zM10 14L21 3"/></svg> PixBeam</button></div>
 <section id="s-scan" hidden>
 <h2>Network scanner</h2>
 <p>A browser can’t send raw packets, so this isn’t a true port scanner like Nmap — it uses the public lookups and checks a browser is allowed to make. Use it on domains and sites you own or have permission to test.</p>
@@ -143,6 +146,21 @@ button{border-radius:12px}
 <textarea id="nt-text" rows="10" style="width:100%;box-sizing:border-box;font:inherit"></textarea>
 <div class="bar"><button id="nt-save">Save</button><button id="nt-del">Delete</button><button id="nt-back">Back</button></div></div>
 </div>
+</section>
+<section id="s-backup" hidden>
+<h2>Backup and restore</h2>
+<p>Everything in PixVault lives only in this browser. Export a backup file regularly and keep it somewhere safe, such as a USB drive or cloud storage, in case this device is lost, reset, or its browser data is cleared.</p>
+<div class="bar"><button id="bk-export">Export backup file</button></div>
+<div class="bar"><label>Restore from a file<br><input type="file" id="bk-import" accept=".pixvault,application/json"></label></div>
+<p id="bk-status" role="status"></p>
+<p><b>Hidden photos and Notes:</b> they stay encrypted inside the backup. They can only be opened again on a device that either has no password set yet, or already uses the exact same password you used when you made the backup.</p>
+</section>
+<section id="s-location" hidden>
+<h2>Location</h2>
+<div class="bar"><button id="loc-go">Find my location</button></div>
+<p id="loc-status" role="status">Uses your device’s own GPS or network location — nothing is sent anywhere except a lookup of the nearest place name.</p>
+<div id="loc-info"></div>
+<div id="loc-map" style="height:18rem;border-radius:8px;overflow:hidden;margin-top:.5rem"></div>
 </section>
 <section id="s-radio" hidden>
 <h2>Radio viewer (receive only)</h2>
@@ -209,7 +227,7 @@ button{border-radius:12px}
 <div class="topline"><span><button id="back">‹ Back</button><button id="cancel" hidden>Cancel</button></span><span><button id="edit">Edit</button><button id="export" hidden>Done</button></span></div>
 <img id="big" alt="Selected photo"><video id="bigv" controls playsinline hidden></video><canvas id="view" hidden></canvas>
 <p id="info" hidden></p><p id="msg" role="status"></p>
-<div class="bar" id="actions"><button id="share" title="Share" aria-label="Share"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg></button><button id="send" title="PixBeam" aria-label="PixBeam"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3L2 11l8 3 3 8zM10 14L21 3"/></svg></button><button id="fav" title="Favourite" aria-label="Favourite"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20S3.5 14.5 3.5 9A4.3 4.3 0 0112 7a4.3 4.3 0 018.5 2c0 5.500-8.500 11-8.500 11z"/></svg></button><button id="about" title="Info" aria-label="Info"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18M12 11v6M12 7.500v.5"/></svg></button><button id="hideit" title="Hide" aria-label="Hide"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6zM8.500 11V8a3.500 3.500 0 017 0v3"/></svg></button><button id="del" title="Delete" aria-label="Delete"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></div>
+<div class="bar" id="actions"><button id="share" title="Share" aria-label="Share"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg></button><button id="send" title="PixBeam" aria-label="PixBeam"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3L2 11l8 3 3 8zM10 14L21 3"/></svg></button><button id="fav" title="Favourite" aria-label="Favourite"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20S3.5 14.5 3.5 9A4.3 4.3 0 0112 7a4.3 4.3 0 018.5 2c0 5.500-8.500 11-8.500 11z"/></svg></button><button id="about" title="Info" aria-label="Info"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18M12 11v6M12 7.500v.5"/></svg></button><button id="hideit" title="Hide" aria-label="Hide"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6zM8.500 11V8a3.500 3.500 0 017 0v3"/></svg></button><button id="restore" title="Restore" aria-label="Restore" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 1 2.5 5.8M4 12v6M4 12h6"/></svg></button><button id="del" title="Delete" aria-label="Delete"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></div>
 <div id="editor" hidden>
 <div class="bar"><button id="tadj" title="Adjust" aria-label="Adjust"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M16 5v4M4 17h4M12 17h8M10 15v4"/></svg></button><button id="tfil" title="Filters" aria-label="Filters"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3a6 6 0 100 12A6 6 0 009 3M15 9a6 6 0 100 12 6 6 0 000-12"/></svg></button><button id="turn" title="Rotate" aria-label="Rotate"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 11-2-5M17 2v5h-5"/></svg></button><button id="flip" title="Flip" aria-label="Flip"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M9 7L3 17h6zM15 7l6 10h-6z"/></svg></button><button id="undo" title="Reset" aria-label="Reset"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a6 6 0 010 12H9"/></svg></button></div>
 <div id="adjust" hidden><div class="bar"><button id="auto">Auto</button></div><div id="dials"></div><input type="range" id="amount" min="-100" max="100" value="0" aria-label="Amount"></div>
@@ -231,7 +249,9 @@ const chosenItems=new Map();let queue=[];
 const ICONS={photos:"M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M16 9h.1",hidden:"M6 11h12v10H6zM8.5 11V8a3.5 3.5 0 017 0v3M12 15v2",forensics:"M10 4a6 6 0 100 12 6 6 0 000-12M14.5 14.5L21 21M7.5 10a2.5 2.5 0 015 0v2",beam:"M21 3L2 11l8 3 3 8zM10 14L21 3",camera:"M3 8h4l2-3h6l2 3h4v12H3zM12 10a3.5 3.5 0 100 7 3.5 3.5 0 000-7",video:"M3 6h12v12H3zM15 10l6-3v10l-6-3",stop:"M7 7h10v10H7z",radio:"M12 12a2 2 0 100 4 2 2 0 000-4M7 15a5 5 0 017-7M5 17a9 9 0 0113-13M17 15a5 5 0 00-7-7M19 17a9 9 0 00-13-13",local:"M4 4h8v8H4zM12 14h8v8h-8zM7 4a3 3 0 013 3M7 4a3 3 0 013 3",theme:"M12 3a9 9 0 100 18c2 0 2-1.5 1.5-2.5S14 16 16 16h2a3 3 0 003-3c0-6-4-10-9-10M7.5 11h.1M10 7h.1M15 7.5h.1",
 scan:"M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M8 8h8v8H8z",
 calc:"M5 3h14v18H5zM8 7h8M8 11h.1M12 11h.1M16 11h.1M8 14h.1M12 14h.1M16 14h.1M8 17h.1M12 17h.1M16 17h.1",
-notes:"M6 3h9l4 4v14H6zM15 3v4h4M9 11h6M9 15h6M9 7h2"};
+notes:"M6 3h9l4 4v14H6zM15 3v4h4M9 11h6M9 15h6M9 7h2",
+backup:"M12 3v12M7 10l5 5 5-5M4 16v3a2 2 0 002 2h12a2 2 0 002-2v-3",
+location:"M12 21s-7-6.2-7-11.5A7 7 0 0112 2a7 7 0 017 7.5C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 100-5 2.5 2.5 0 000 5z"};
 function icon(b,name,label){b.innerHTML='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="'+ICONS[name]+'"/></svg>';b.title=label;b.setAttribute("aria-label",label)}
 const $=id=>document.getElementById(id),say=t=>{$("status").textContent=$("pstatus").textContent=t;$("beamsend").disabled=!(link&&link.open)};
 const LETTERS="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",PREFIX="fqphoto-";
@@ -411,8 +431,12 @@ function cover(x,text,go){
   if(x)b.append(media(x));add("span",text,b);b.onclick=go;
 }
 let drawing=0;
+const THIRTY_DAYS=30*24*60*60*1000;
 async function gallery(){
-  const turn=++drawing,all=(await g("getAll")).sort((a,b)=>when(b)-when(a));
+  const turn=++drawing,raw=await g("getAll");
+  for(const x of raw)if(x.deleted&&Date.now()-x.deleted>THIRTY_DAYS)await g("delete",x.id);
+  const all=raw.filter(x=>!x.deleted).sort((a,b)=>when(b)-when(a));
+  const deleted=raw.filter(x=>x.deleted).sort((a,b)=>b.deleted-a.deleted);
   if(turn!==drawing)return;
   thumbs.forEach(URL.revokeObjectURL);thumbs=[];$("grid").textContent="";
   $("modes").hidden=tab!=="library";$("find").hidden=tab!=="search";
@@ -430,8 +454,14 @@ async function gallery(){
     add("h3","Favourites");tiles(all.filter(x=>x.fav));
     add("h3","Added this week");tiles(all.filter(x=>Date.now()-x.date<6048e5));
   }else if(tab==="albums"){
+    if(album==="Recently deleted"){
+      add("button","← Albums").onclick=()=>{album="";gallery()};
+      add("p","Deleted items are kept for 30 days, then removed for good.");
+      add("h3","Recently deleted ("+deleted.length+")");return tiles(deleted);
+    }
     if(album){add("button","← Albums").onclick=()=>{album="";gallery()};add("h3",album);return tiles(all.filter(ALBUMS[album]))}
     for(const n in ALBUMS){const items=all.filter(ALBUMS[n]);cover(items[0],n+" ("+items.length+")",()=>{album=n;gallery()})}
+    cover(deleted[0],"Recently deleted ("+deleted.length+")",()=>{album="Recently deleted";gallery()});
   }else tiles(all.filter(x=>(x.name+" "+label(x,"days")).toLowerCase().includes(query)));
 }
 function setMode(m){mode=m;document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===m));gallery()}
@@ -444,6 +474,9 @@ function openPhoto(x,list){
   if(video){$("bigv").src=bigUrl;$("big").removeAttribute("src")}else{$("big").src=bigUrl;$("bigv").removeAttribute("src")}
   $("viewer").hidden=false;$("info").hidden=true;$("msg").textContent="";closeEditor();
   $("fav").classList.toggle("on",!!x.fav);
+  $("restore").hidden=!x.deleted;
+  $("del").title=x.deleted?"Delete forever":"Delete";$("del").setAttribute("aria-label",$("del").title);
+  for(const id of["share","send","fav","about","hideit"])$(id).hidden=!!x.deleted;
 }
 function closeEditor(){$("cancel").hidden=$("export").hidden=true;$("back").hidden=false;$("edit").hidden=!!item?.blob.type.startsWith("video/");$("editor").hidden=$("view").hidden=true;$("actions").hidden=false;$("big").hidden=!!item?.blob.type.startsWith("video/")}
 const tell=t=>$("msg").textContent=t;
@@ -503,7 +536,14 @@ $("beamsend").onclick=async()=>{
     link.send({name:x.name,type:x.blob.type,hash:await hash(data),data});
   }
 };
-$("del").onclick=async()=>{if(confirm("Delete this photo from the app?")){await g("delete",item.id);$("back").onclick()}};
+$("del").onclick=async()=>{
+  if(item.deleted){
+    if(confirm("Delete this forever? This cannot be undone.")){await g("delete",item.id);$("back").onclick()}
+    return;
+  }
+  if(confirm("Move this to Recently deleted? It stays there for 30 days.")){item.deleted=Date.now();await g("put",item);$("back").onclick()}
+};
+$("restore").onclick=async()=>{item.deleted=null;await g("put",item);$("back").onclick()};
 $("hideit").onclick=async()=>{
   const wasLocked=!key;
   if(wasLocked&&!await bioUnlock()){tell("Unlock Hidden photos first, then try again.");return}
@@ -614,7 +654,7 @@ $("export").onclick=()=>{
 const menu=open=>{$("menu").hidden=!open;$("menubtn").setAttribute("aria-expanded",open)};
 $("menubtn").onclick=()=>menu($("menu").hidden);
 document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{
-  for(const id of["s-photos","s-hidden","s-share","s-forensics","s-radio","s-scan","s-calc","s-notes"])$(id).hidden=id!==b.dataset.go;
+  for(const id of["s-photos","s-hidden","s-share","s-forensics","s-radio","s-scan","s-calc","s-notes","s-backup","s-location"])$(id).hidden=id!==b.dataset.go;
   menu(false);
 });
 
@@ -738,7 +778,9 @@ for(const o of $("theme").options){
 }
 $("theme").closest("p").append(themeToggle,themes);
 
-for(const [go,name,label] of [["s-photos","photos","My photos and videos"],["s-hidden","hidden","Hidden photos"],["s-forensics","forensics","Forensics"],["s-share","beam","PixBeam"]])icon(document.querySelector('[data-go="'+go+'"]'),name,label);
+for(const [go,name,label] of [["s-photos","photos","My photos and videos"],["s-hidden","hidden","Hidden photos"],["s-forensics","forensics","Forensics"],["s-share","beam","PixBeam"]]){
+  try{const el=document.querySelector('[data-go="'+go+'"]');if(el)icon(el,name,label);else console.warn("menu button missing:",go)}catch(e){console.warn("icon failed for",go,e)}
+}
 icon($("cam"),"camera","Camera");icon($("shot"),"camera","Take photo");icon($("rec"),"video","Record video");
 
 icon(document.querySelector('[data-go="s-radio"]'),"radio","Radio viewer");
@@ -995,6 +1037,95 @@ $("nt-save").onclick=async()=>{
 $("nt-del").onclick=async()=>{
   if(editingId===null){$("nt-edit").hidden=true;return}
   if(confirm("Delete this note?")){await run("notes","delete",editingId);$("nt-edit").hidden=true;await nlist()}
+};
+icon(document.querySelector('[data-go="s-backup"]'),"backup","Backup and restore");
+const buf2b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+const b642buf=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+$("bk-export").onclick=async()=>{
+  $("bk-status").textContent="Preparing backup…";
+  try{
+    const gallery=[];
+    for(const x of await g("getAll"))gallery.push({name:x.name,date:x.date,fav:!!x.fav,type:x.blob.type,data:buf2b64(await x.blob.arrayBuffer())});
+    const hidden=[];
+    for(const id of await run("photos","getAllKeys")){
+      const r=await run("photos","get",id);
+      hidden.push({info:{iv:buf2b64(r.info.iv),data:buf2b64(r.info.data)},file:{iv:buf2b64(r.file.iv),data:buf2b64(r.file.data)}});
+    }
+    const notes=[];
+    for(const id of await run("notes","getAllKeys")){
+      const r=await run("notes","get",id);
+      notes.push({iv:buf2b64(r.iv),data:buf2b64(r.data)});
+    }
+    const meta={};
+    for(const k of["check","notescheck"]){
+      const m=await run("meta","get",k);
+      if(m)meta[k]={salt:buf2b64(m.salt),check:{iv:buf2b64(m.check.iv),data:buf2b64(m.check.data)}};
+    }
+    const backup={kind:"pixvault-backup",version:1,made:new Date().toISOString(),theme:localStorage.getItem("theme")||"",gallery,hidden,notes,meta};
+    download(new Blob([JSON.stringify(backup)],{type:"application/json"}),"pixvault-backup-"+new Date().toISOString().slice(0,10)+".pixvault");
+    $("bk-status").textContent="Backup downloaded. Keep it somewhere safe.";
+  }catch(e){$("bk-status").textContent="Couldn’t make the backup: "+e.message}
+};
+$("bk-import").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  $("bk-status").textContent="Restoring…";
+  try{
+    const backup=JSON.parse(await f.text());
+    if(backup.kind!=="pixvault-backup")throw new Error("Not a PixVault backup file.");
+    let gn=0,hn=0,nn=0;
+    for(const x of backup.gallery||[]){await addPhoto(new Blob([b642buf(x.data)],{type:x.type}),x.name);gn++}
+    for(const k in backup.meta||{}){if(!await run("meta","get",k)){const m=backup.meta[k];await run("meta","put",{salt:b642buf(m.salt),check:{iv:b642buf(m.check.iv),data:b642buf(m.check.data).buffer}},k)}}
+    for(const x of backup.hidden||[]){await run("photos","add",{info:{iv:b642buf(x.info.iv),data:b642buf(x.info.data).buffer},file:{iv:b642buf(x.file.iv),data:b642buf(x.file.data).buffer}});hn++}
+    for(const x of backup.notes||[]){await run("notes","add",{iv:b642buf(x.iv),data:b642buf(x.data).buffer});nn++}
+    $("bk-status").textContent="Restored "+gn+" photo(s)/video(s), "+hn+" hidden item(s), "+nn+" note(s). Hidden photos and Notes still need their original password to open.";
+    await gallery();
+  }catch(e){$("bk-status").textContent="Couldn’t restore this file: "+e.message}
+};
+icon(document.querySelector('[data-go="s-location"]'),"location","Location");
+let locMap=null,locMarker=null,locLoaded=false;
+async function ensureLeaflet(){
+  if(locLoaded)return;
+  await new Promise(ok=>{const l=document.createElement("link");l.rel="stylesheet";l.href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css";l.onload=ok;l.onerror=ok;document.head.append(l)});
+  await new Promise(ok=>{const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js";sc.onload=ok;sc.onerror=ok;document.body.append(sc)});
+  locLoaded=true;
+}
+async function placeName(lat,lon,zoom){
+  try{
+    const r=await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="+lat+"&lon="+lon+"&zoom="+zoom+"&addressdetails=1");
+    if(!r.ok)return null;
+    return r.json();
+  }catch(e){return null}
+}
+$("loc-go").onclick=()=>{
+  if(!navigator.geolocation){$("loc-status").textContent="This browser can’t access location.";return}
+  $("loc-status").textContent="Asking for permission and finding your position…";
+  $("loc-info").textContent="";
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    const{latitude:lat,longitude:lon,accuracy}=pos.coords;
+    $("loc-status").textContent="Found your position. Looking up the nearest place name…";
+    let place=await placeName(lat,lon,18),precise=true;
+    if(!place||!place.address||!(place.address.road||place.address.suburb||place.address.neighbourhood||place.address.village||place.address.town)){
+      const wider=await placeName(lat,lon,10);
+      if(wider){place=wider;precise=false}
+    }
+    const name=place?.display_name||"Unknown area";
+    $("loc-info").innerHTML=
+      "<table>"+
+      "<tr><td>Coordinates</td><td>"+lat.toFixed(6)+", "+lon.toFixed(6)+"</td></tr>"+
+      "<tr><td>Accuracy</td><td>± "+Math.round(accuracy)+" m</td></tr>"+
+      "<tr><td>"+(precise?"Nearest address":"Nearest known place")+"</td><td>"+name.replace(/</g,"&lt;")+"</td></tr>"+
+      "</table>"+(precise?"":"<p>Your exact spot isn’t a named place (for example, along a road between towns), so this shows the closest place that is known.</p>");
+    $("loc-status").textContent="Done.";
+    await ensureLeaflet();
+    const L=window.L;
+    if(!locMap)locMap=L.map("loc-map");
+    locMap.setView([lat,lon],15);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© OpenStreetMap contributors",maxZoom:19}).addTo(locMap);
+    if(locMarker)locMarker.remove();
+    locMarker=L.marker([lat,lon]).addTo(locMap).bindPopup(name).openPopup();
+  },err=>{
+    $("loc-status").textContent=err.code===1?"Location permission was refused. Allow it in the browser’s site settings to use this.":"Couldn’t get your location: "+err.message;
+  },{enableHighAccuracy:true,timeout:15000});
 };
 </script>
 <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js"></script>
